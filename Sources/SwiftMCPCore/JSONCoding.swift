@@ -22,6 +22,16 @@ extension JSONEncoder {
     encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
     return encoder
   }()
+
+  /// The `.mcp.json` DOCUMENT form: ``mcp`` + pretty + slashes left intact so a
+  /// path in the file stays greppable. For a human-edited config document,
+  /// never for a framed wire message.
+  public static let mcpConfig: JSONEncoder = {
+    // swiftlint:disable:next json_primitive_outside_the_codec
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    return encoder
+  }()
 }
 
 extension JSONDecoder {

@@ -10,6 +10,7 @@
 #
 # Run:  kagami test --scope SwiftMCPCore
 #       kagami test --scope SwiftMCPServer
+#       kagami test --scope SwiftMCPConfig
 
 [[scopes]]
 name = "SwiftMCPCore"
@@ -34,3 +35,14 @@ test_file_patterns = ["**/SwiftMCPServerTests/**/*.swift"]
 expected_test_min = 17
 timeout = 180
 description = "SwiftMCPServer: MCPServer actor robustness, LSP/newline framing, and the tools/list wire-shape guard. Run: kagami test --scope SwiftMCPServer"
+
+[[scopes]]
+name = "SwiftMCPConfig"
+language = "swift"
+package_path = "."
+test_target_name = "SwiftMCPConfigTests"
+type_patterns = ["MCPClientConfig", "MCPClientConfigFile", "MCPClientConfigReadOutcome", "MCPClientConfigError", "MCPServerTransport", "MCPClientConfigRoundTripTests", "MCPClientConfigReadOutcomeTests", "MCPClientConfigMergeTests"]
+test_file_patterns = ["**/SwiftMCPConfigTests/MCPClientConfigTests.swift"]
+timeout_seconds = 300
+expected_test_min = 17
+description = "Spec dd8b1a1c W1 (BR-MCPK-01/02/03/04): the .mcp.json client-configuration document as a typed Codable model. ROUND-TRIP, EVERY OUTCOME NAMED, and MERGE NOT OVERWRITE."

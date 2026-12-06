@@ -1,15 +1,26 @@
 .build/
 .swiftpm/
 *.xcodeproj
-Package.resolved
 .DS_Store
 
-# kagami SQLite history scratch (shard-merged, never committed)
-# [[kagami-test-history-shard-drain-not-global-write]]
-.kagami/history.db*
-.kagami/tmp/
-# auto-discovery cache; scopes.override.toml is the committed SSoT
+# kagami auto-generated scope cache — regenerable via `kagami auto-discover --write-cache`.
+# scopes.override.toml is the canonical hand-edited source and IS committed;
+# scopes.toml is a regenerable cache.
 .kagami/scopes.toml
+
+# kagami SQLite scratch — local test state, never committed (the rule ShikkiMCP,
+# CoreKit and shikki all apply).
+.kagami/history.db
+.kagami/history.db-shm
+.kagami/history.db-wal
+.kagami/history.db.write-lock
+.kagami/tmp/
+# kagami per-run status — local scratch.
+.kagami/runs/
+
+# moto architecture cache dir (the .moto marker itself IS tracked; the cache dir is not)
+.moto-cache/
+
 # Secrets — env files and every backup of them never belong in git.
 # A backup is git history, not a copy next to the file.
 .env

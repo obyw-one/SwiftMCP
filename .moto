@@ -1,0 +1,18 @@
+# .moto -- DNS for code
+# This file tells AI agents where to find the project's architecture cache.
+
+[project]
+name = "SwiftMCP"
+language = "swift"
+
+[cache]
+commit = "143308c4"
+schema = "1"
+branches = ["develop"]
+
+[cache.local]
+path = ".moto-cache/"
+
+[attribution]
+authors = ["Jeoffrey Thirot <Fr0zenSide@obyw.one>"]
+created = "2026-08-08T15:58:52Z"
