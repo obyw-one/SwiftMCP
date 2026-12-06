@@ -1,0 +1,22 @@
+.build/
+.swiftpm/
+
+# kagami auto-generated scope cache — regenerable via `kagami auto-discover --write-cache`.
+# scopes.override.toml is the canonical hand-edited source and IS committed;
+# scopes.toml is a regenerable cache.
+.kagami/scopes.toml
+
+# kagami SQLite scratch — local test state, never committed (the rule ShikkiMCP,
+# CoreKit and shikki all apply).
+.kagami/history.db
+.kagami/history.db-shm
+.kagami/history.db-wal
+.kagami/history.db.write-lock
+.kagami/tmp/
+# kagami per-run status — local scratch.
+.kagami/runs/
+
+# moto architecture cache dir (the .moto marker itself IS tracked; the cache dir is not)
+.moto-cache/
+
+.DS_Store
