@@ -150,7 +150,7 @@ public final class MCPChildProcess: Sendable {
     /// Closes the child's stdin and asks it to end. Returns without waiting.
     public func stop() {
         stderrReader.readabilityHandler = nil
-        Self.close(stdinWriter, logger: logger)
+        Self.close(stdinWriter, label: label, logger: logger)
         stopRequest.stop()
     }
 
