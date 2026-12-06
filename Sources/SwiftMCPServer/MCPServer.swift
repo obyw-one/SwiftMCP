@@ -39,7 +39,7 @@ public actor MCPServer {
     private var tools: [String: MCPToolEntry] = [:]
     private var requestCount: Int = 0
     private let logger: Logger
-    private var framingMode: FramingMode? = nil  // Auto-detected on first message
+    private var framingMode: FramingMode?  // Auto-detected on first message
 
     // MARK: - Init
 
@@ -174,6 +174,15 @@ public actor MCPServer {
     }
 
     /// Read an LSP-framed message (Content-Length header + body)
+    private func parseContentLength(fromHeaders headerString: String) -> Int {
+        for line in headerString.components(separatedBy: "\r\n")
+        where line.lowercased().hasPrefix("content-length:") {
+            let lengthStr = line.dropFirst("content-length:".count).trimmingCharacters(in: .whitespaces)
+            return Int(lengthStr) ?? 0
+        }
+        return 0
+    }
+
     private func readLSPMessage(from fileHandle: FileHandle) async -> String? {
         // Read headers until \r\n\r\n
         var headerData = Data()
@@ -203,14 +212,7 @@ public actor MCPServer {
         // Parse Content-Length from headers
         guard let headerString = String(data: headerData, encoding: .utf8) else { return nil }
 
-        var contentLength: Int = 0
-        for line in headerString.components(separatedBy: "\r\n") {
-            if line.lowercased().hasPrefix("content-length:") {
-                let lengthStr = line.dropFirst("content-length:".count).trimmingCharacters(in: .whitespaces)
-                contentLength = Int(lengthStr) ?? 0
-                break
-            }
-        }
+        let contentLength = parseContentLength(fromHeaders: headerString)
 
         guard contentLength > 0 else { return nil }
 
@@ -337,15 +339,7 @@ public actor MCPServer {
         let headerData = buffer.prefix(headerEndIndex - 4) // Exclude the \r\n\r\n
         guard let headerString = String(data: headerData, encoding: .utf8) else { return nil }
 
-        // Parse Content-Length
-        var contentLength = 0
-        for line in headerString.components(separatedBy: "\r\n") {
-            if line.lowercased().hasPrefix("content-length:") {
-                let lengthStr = line.dropFirst("content-length:".count).trimmingCharacters(in: .whitespaces)
-                contentLength = Int(lengthStr) ?? 0
-                break
-            }
-        }
+        let contentLength = parseContentLength(fromHeaders: headerString)
 
         guard contentLength > 0 else { return nil }
 
@@ -399,7 +393,7 @@ public actor MCPServer {
         // Wave B robustness: malformed JSON → log to stderr, continue loop (no exit)
         let request: JSONRPCRequest
         do {
-            request = try JSONDecoder().decode(JSONRPCRequest.self, from: data)
+            request = try JSONDecoder.mcp.decode(JSONRPCRequest.self, from: data)
         } catch {
             logger.error("[req-\(reqNum)] Parse error: \(error.localizedDescription)")
             return encodeResponse(JSONRPCResponse(
@@ -497,7 +491,8 @@ public actor MCPServer {
 
     private func handleToolsCall(_ request: JSONRPCRequest) async -> JSONRPCResponse {
         guard let params = request.params?.objectValue,
-              let toolName = params["name"]?.stringValue else {
+              let toolName = params["name"]?.stringValue
+        else {
             return JSONRPCResponse(
                 id: request.id,
                 error: MCPError(code: MCPError.invalidParams, message: "Missing tool name in params")
@@ -537,10 +532,10 @@ public actor MCPServer {
     // MARK: - Encoding
 
     private func encodeResponse(_ response: JSONRPCResponse) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
+        let encoder = JSONEncoder.mcp
         guard let data = try? encoder.encode(response),
-              let str = String(data: data, encoding: .utf8) else {
+              let str = String(data: data, encoding: .utf8)
+        else {
             return #"{"error":{"code":-32603,"message":"Internal encoding error"},"id":null,"jsonrpc":"2.0"}"#
         }
         return str

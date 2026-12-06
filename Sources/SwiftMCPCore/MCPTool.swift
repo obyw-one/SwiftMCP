@@ -90,8 +90,7 @@ public enum ToolResultBuilder: Sendable {
     public static func success(_ message: String, data: JSONValue? = nil) -> JSONValue {
         var text = message
         if let data = data {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = .prettyPrinted
+            let encoder = JSONEncoder.mcpPretty
             if let jsonData = try? encoder.encode(data),
                let jsonString = String(data: jsonData, encoding: .utf8) {
                 text += "\n\(jsonString)"

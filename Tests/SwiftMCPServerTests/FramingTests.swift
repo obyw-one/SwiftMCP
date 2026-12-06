@@ -1,8 +1,8 @@
-import Testing
 import Foundation
+import SwiftMCPTesting
+import Testing
 @testable import SwiftMCPCore
 @testable import SwiftMCPServer
-import SwiftMCPTesting
 
 // MARK: - Framing Auto-detect Tests (Wave 1)
 
@@ -123,7 +123,7 @@ struct FramingTests {
         if let responses = responses {
             for response in responses {
                 let data = Data(response.utf8)
-                #expect((try? JSONSerialization.jsonObject(with: data)) != nil, "Each response should be valid JSON")
+                #expect((try? JSONDecoder.mcp.decode(JSONValue.self, from: data)) != nil, "Each response should be valid JSON")
             }
         }
 

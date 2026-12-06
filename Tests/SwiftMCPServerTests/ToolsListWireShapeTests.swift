@@ -53,7 +53,7 @@ struct ToolsListWireShapeTests {
         )
 
         let data = try #require(raw?.data(using: .utf8))
-        let response = try JSONDecoder().decode(JSONRPCResponse.self, from: data)
+        let response = try JSONDecoder.mcp.decode(JSONRPCResponse.self, from: data)
         let tools = try #require(response.result?["tools"]?.arrayValue)
 
         #expect(tools.count == 2)
@@ -71,7 +71,7 @@ struct ToolsListWireShapeTests {
         )
 
         let data = try #require(raw?.data(using: .utf8))
-        let response = try JSONDecoder().decode(JSONRPCResponse.self, from: data)
+        let response = try JSONDecoder.mcp.decode(JSONRPCResponse.self, from: data)
         let tools = try #require(response.result?["tools"]?.arrayValue)
 
         #expect(tools.compactMap { $0["name"]?.stringValue } == ["alpha", "zulu"])
@@ -87,7 +87,7 @@ struct ToolsListWireShapeTests {
         )
 
         let data = try #require(raw?.data(using: .utf8))
-        let response = try JSONDecoder().decode(JSONRPCResponse.self, from: data)
+        let response = try JSONDecoder.mcp.decode(JSONRPCResponse.self, from: data)
         let result = try #require(response.result)
 
         let decoded = MCPToolDescriptor.list(fromToolsListResult: result)
@@ -105,7 +105,7 @@ struct ToolsListWireShapeTests {
             #"{"jsonrpc":"2.0","id":1,"method":"tools/list","params":null}"#
         )
         let data = try #require(raw?.data(using: .utf8))
-        let response = try JSONDecoder().decode(JSONRPCResponse.self, from: data)
+        let response = try JSONDecoder.mcp.decode(JSONRPCResponse.self, from: data)
         let viaWire = MCPToolDescriptor.list(fromToolsListResult: try #require(response.result))
 
         #expect(direct == viaWire)
@@ -119,7 +119,7 @@ struct ToolsListWireShapeTests {
         )
 
         let data = try #require(raw?.data(using: .utf8))
-        let response = try JSONDecoder().decode(JSONRPCResponse.self, from: data)
+        let response = try JSONDecoder.mcp.decode(JSONRPCResponse.self, from: data)
 
         #expect(response.result?["tools"]?.arrayValue == [])
     }

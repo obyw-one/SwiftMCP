@@ -1,8 +1,8 @@
-import Testing
 import Foundation
+import SwiftMCPTesting
+import Testing
 @testable import SwiftMCPCore
 @testable import SwiftMCPServer
-import SwiftMCPTesting
 
 // MARK: - Robustness Battery (Wave B scenarios)
 
@@ -19,7 +19,7 @@ struct RobustnessTests {
         #expect(badResponse != nil, "Malformed JSON should produce a parse-error response (not nil)")
         if let resp = badResponse,
            let data = resp.data(using: .utf8),
-           let decoded = try? JSONDecoder().decode(JSONRPCResponse.self, from: data) {
+           let decoded = try? JSONDecoder.mcp.decode(JSONRPCResponse.self, from: data) {
             #expect(decoded.error?.code == MCPError.parseError)
         }
         // Server must still respond to subsequent valid messages
@@ -43,7 +43,8 @@ struct RobustnessTests {
             return
         }
         guard let data = responseStr.data(using: .utf8),
-              let response = try? JSONDecoder().decode(JSONRPCResponse.self, from: data) else {
+              let response = try? JSONDecoder.mcp.decode(JSONRPCResponse.self, from: data)
+        else {
             Issue.record("Could not decode response: \(responseStr)")
             return
         }
@@ -84,7 +85,8 @@ struct RobustnessTests {
 
         guard let responseStr,
               let data = responseStr.data(using: .utf8),
-              let response = try? JSONDecoder().decode(JSONRPCResponse.self, from: data) else {
+              let response = try? JSONDecoder.mcp.decode(JSONRPCResponse.self, from: data)
+        else {
             Issue.record("Could not decode response")
             return
         }
@@ -117,7 +119,8 @@ struct RobustnessTests {
 
         guard let responseStr,
               let data = responseStr.data(using: .utf8),
-              let response = try? JSONDecoder().decode(JSONRPCResponse.self, from: data) else {
+              let response = try? JSONDecoder.mcp.decode(JSONRPCResponse.self, from: data)
+        else {
             Issue.record("Could not decode initialize response")
             return
         }
@@ -144,9 +147,7 @@ struct RobustnessTests {
                 }
             }
             var successes = 0
-            for await ok in group {
-                if ok { successes += 1 }
-            }
+            for await ok in group where ok { successes += 1 }
             #expect(successes == 100)
         }
     }
