@@ -40,7 +40,7 @@ public enum MCPTestHarness {
         guard let responseData = responseStr.data(using: .utf8) else {
             throw MCPTestError.invalidUTF8Response
         }
-        let response = try JSONDecoder().decode(JSONRPCResponse.self, from: responseData)
+        let response = try JSONDecoder.mcp.decode(JSONRPCResponse.self, from: responseData)
         guard response.error == nil else {
             throw MCPTestError.serverError(response.error!)
         }
@@ -54,7 +54,8 @@ public enum MCPTestHarness {
 
         guard let version = result["protocolVersion"]?.stringValue,
               let serverInfo = result["serverInfo"]?.objectValue,
-              let name = serverInfo["name"]?.stringValue else {
+              let name = serverInfo["name"]?.stringValue
+        else {
             throw MCPTestError.malformedResult("Missing protocolVersion or serverInfo")
         }
         return MCPInitializeResult(protocolVersion: version, serverName: name)
@@ -70,11 +71,11 @@ public enum MCPTestHarness {
         requestId: Int = 1
     ) async throws -> JSONValue {
         let argsJSON: String
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
+        let encoder = JSONEncoder.mcp
         let argsValue = JSONValue.object(arguments)
         guard let argsData = try? encoder.encode(argsValue),
-              let argsStr = String(data: argsData, encoding: .utf8) else {
+              let argsStr = String(data: argsData, encoding: .utf8)
+        else {
             throw MCPTestError.malformedResult("Cannot encode arguments")
         }
         argsJSON = argsStr
@@ -88,7 +89,7 @@ public enum MCPTestHarness {
         guard let responseData = responseStr.data(using: .utf8) else {
             throw MCPTestError.invalidUTF8Response
         }
-        let response = try JSONDecoder().decode(JSONRPCResponse.self, from: responseData)
+        let response = try JSONDecoder.mcp.decode(JSONRPCResponse.self, from: responseData)
         if let err = response.error {
             throw MCPTestError.serverError(err)
         }

@@ -90,8 +90,8 @@ struct MCPToolDescriptorTests {
     @Test("Round-trips through Codable")
     func codableRoundTrip() throws {
         let original = MCPToolDescriptor(EchoTool.self)
-        let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(MCPToolDescriptor.self, from: data)
+        let data = try JSONEncoder.mcp.encode(original)
+        let decoded = try JSONDecoder.mcp.decode(MCPToolDescriptor.self, from: data)
 
         #expect(decoded == original)
     }
@@ -129,7 +129,7 @@ struct MCPToolDescriptorTests {
             MCPToolDescriptor(jsonValue: .object(["name": .string("bare")]))
         )
 
-        #expect(decoded.description == "")
+        #expect(decoded.description.isEmpty)
         #expect(decoded.inputSchema == MCPToolDescriptor.emptyObjectSchema)
     }
 
@@ -156,7 +156,7 @@ struct MCPToolDescriptorTests {
                 MCPToolDescriptor(EchoTool.self).jsonValue,
                 .object(["description": .string("no name here")]),
                 MCPToolDescriptor(PingTool.self).jsonValue,
-            ])
+            ]),
         ])
 
         let decoded = MCPToolDescriptor.list(fromToolsListResult: result)
