@@ -18,9 +18,12 @@ let package = Package(
         .library(name: "SwiftMCPServer", targets: ["SwiftMCPServer"]),
         .library(name: "SwiftMCPTesting", targets: ["SwiftMCPTesting"]),
         .library(name: "SwiftMCPConfig", targets: ["SwiftMCPConfig"]),
+        .library(name: "SwiftMCPClient", targets: ["SwiftMCPClient"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0"),
+        .package(url: "https://github.com/obyw-one/CoreKit.git", from: "0.18.0"),
+        .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.11.0"),
     ],
     targets: [
         // MARK: - SwiftMCPCore
@@ -53,6 +56,18 @@ let package = Package(
             dependencies: ["SwiftMCPCore"]
         ),
 
+        // MARK: - SwiftMCPClient
+        // The stdio CLIENT transport: an MCP server run as a child process over
+        // pipes, with its reply mailbox and stderr tail. ShellKit owns the launch.
+        .target(
+            name: "SwiftMCPClient",
+            dependencies: [
+                .product(name: "CoreKit", package: "CoreKit"),
+                .product(name: "ShellKit", package: "ShellKit"),
+                .product(name: "Logging", package: "swift-log"),
+            ]
+        ),
+
         // MARK: - SwiftMCPTesting
         // Test helpers: synthetic stdin/stdout pipes, fixture loaders, timeout assertions.
         .target(
@@ -74,6 +89,13 @@ let package = Package(
                 "SwiftMCPCore",
                 "SwiftMCPServer",
                 "SwiftMCPTesting",
+            ]
+        ),
+        .testTarget(
+            name: "SwiftMCPClientTests",
+            dependencies: [
+                "SwiftMCPClient",
+                .product(name: "Logging", package: "swift-log"),
             ]
         ),
         .testTarget(
