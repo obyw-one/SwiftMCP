@@ -1,6 +1,42 @@
 {
-  "originHash" : "ecd476a1e04338e40f602c5b2f6144e539d10d7d282b653267fe6c570845305c",
+  "originHash" : "06039253becf943b9deed83adec35acf1d292905cd67aad1f18de8150c57507b",
   "pins" : [
+    {
+      "identity" : "corekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/obyw-one/CoreKit.git",
+      "state" : {
+        "revision" : "f7cde78ac969077df646fcc9b7628d804f5bc095",
+        "version" : "0.19.0"
+      }
+    },
+    {
+      "identity" : "shellkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/shikki-io/ShellKit.git",
+      "state" : {
+        "revision" : "bea842ee76d35c28e8cca2d7a17c68cf9c8bd5d1",
+        "version" : "0.11.0"
+      }
+    },
+    {
+      "identity" : "swift-asn1",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-asn1.git",
+      "state" : {
+        "revision" : "811e7af3a1829600a9bc34e03ff70d2e849c28c7",
+        "version" : "1.7.6"
+      }
+    },
+    {
+      "identity" : "swift-crypto",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-crypto.git",
+      "state" : {
+        "revision" : "da9d28d69ebe3894b18376c8f2395c2f37b8448f",
+        "version" : "4.5.2"
+      }
+    },
     {
       "identity" : "swift-log",
       "kind" : "remoteSourceControl",

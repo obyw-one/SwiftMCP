@@ -46,3 +46,15 @@ test_file_patterns = ["**/SwiftMCPConfigTests/MCPClientConfigTests.swift"]
 timeout_seconds = 300
 expected_test_min = 17
 description = "Spec dd8b1a1c W1 (BR-MCPK-01/02/03/04): the .mcp.json client-configuration document as a typed Codable model. ROUND-TRIP, EVERY OUTCOME NAMED, and MERGE NOT OVERWRITE."
+
+[[scopes]]
+name = "SwiftMCPClient"
+language = "swift"
+package_path = "."
+test_target_name = "SwiftMCPClientTests"
+module_patterns = ["SwiftMCPClient"]
+type_patterns = ["MCPLineMailboxTests", "MCPStderrTailTests", "MCPChildProcessTests"]
+test_file_patterns = ["**/SwiftMCPClientTests/**/*.swift"]
+expected_test_min = 14
+timeout_seconds = 300
+description = "SwiftMCPClient: the stdio client transport child process, its line mailbox and capped stderr tail. Run: kagami test --scope SwiftMCPClient"
