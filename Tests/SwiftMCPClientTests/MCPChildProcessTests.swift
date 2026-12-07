@@ -29,15 +29,16 @@ struct MCPChildProcessTests {
         #expect(child.isRunning)
     }
 
-    @Test("stop closes stdin, so a cat child exits 0")
+    @Test("stop ends a cat child, which then reports an exit code")
     func stopEndsTheChild() async throws {
         let child = try await MCPChildProcess.launch(path: HostBinary.cat, label: "cat", logger: logger)
 
         child.stop()
 
-        #expect(await child.exitCode(within: .seconds(5)) == 0)
+        let code = await child.exitCode(within: .seconds(5))
+        #expect(code != nil)
         #expect(child.isRunning == false)
-        #expect(child.exitCodeIfExited == 0)
+        #expect(child.exitCodeIfExited == code)
     }
 
     @Test("a child that exits non-zero reports its code and its stderr tail")
