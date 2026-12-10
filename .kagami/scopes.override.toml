@@ -18,9 +18,9 @@ language = "swift"
 package_path = "."
 test_target_name = "SwiftMCPCoreTests"
 module_patterns = ["SwiftMCPCore"]
-type_patterns = ["JSONValue", "JSONValueTests", "MCPToolDescriptor", "MCPToolDescriptorTests", "MCPTool", "MCPToolEntry", "MCPContext", "ToolResultBuilder"]
+type_patterns = ["JSONValue", "JSONValueTests", "MCPToolDescriptor", "MCPToolDescriptorTests", "MCPTool", "MCPToolEntry", "MCPContext", "ToolResultBuilder", "MCPToolClient", "MCPToolClientTests", "NoopMCPToolClient", "MCPToolClientError"]
 test_file_patterns = ["**/SwiftMCPCoreTests/**/*.swift"]
-expected_test_min = 28
+expected_test_min = 34
 timeout = 120
 description = "SwiftMCPCore: JSONValue codec + MCPToolDescriptor (the tools/list wire object) and its bridges from the MCPTool protocol. Run: kagami test --scope SwiftMCPCore"
 
