@@ -30,9 +30,9 @@ language = "swift"
 package_path = "."
 test_target_name = "SwiftMCPServerTests"
 module_patterns = ["SwiftMCPServer"]
-type_patterns = ["MCPServer", "RobustnessTests", "FramingTests", "ToolsListWireShapeTests"]
+type_patterns = ["MCPServer", "RobustnessTests", "FramingTests", "ToolsListWireShapeTests", "StrictCallTests", "CallDisposition", "DispositionReport", "ToolCallFailure", "ToolCallPolicy", "ToolArgumentCheck", "NameSuggestion"]
 test_file_patterns = ["**/SwiftMCPServerTests/**/*.swift"]
-expected_test_min = 17
+expected_test_min = 23
 timeout = 180
 description = "SwiftMCPServer: MCPServer actor robustness, LSP/newline framing, and the tools/list wire-shape guard. Run: kagami test --scope SwiftMCPServer"
 
