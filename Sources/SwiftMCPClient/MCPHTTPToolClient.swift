@@ -1,6 +1,6 @@
 import struct CoreKit.JSONCodec
 import protocol CoreKit.JSONCoding
-import enum CoreKit.PathSeparator
+import enum CoreKit.PathVocabulary
 import Foundation
 import SwiftMCPCore
 #if canImport(FoundationNetworking)
@@ -57,7 +57,7 @@ public struct MCPServerLocation: Sendable, Equatable {
         self.host = host
         self.port = components.port
         let segments = components.url?.pathComponents.dropFirst() ?? []
-        self.mountPath = segments.filter { !$0.isEmpty && $0 != PathSeparator.wireSeparator }
+        self.mountPath = segments.filter { !$0.isEmpty && $0 != PathVocabulary.wireSeparator }
     }
 
     func url(appending route: [String]) -> URL? {
