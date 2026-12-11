@@ -1,5 +1,5 @@
 {
-  "originHash" : "9995cd329a0e48a8acb5c1c4a40713a0e50ff6a2a95ff951be940fd012021fab",
+  "originHash" : "e636e75a0c8c15b5438b81fe28896083a60f86275030451e7ca0e6163dd77256",
   "pins" : [
     {
       "identity" : "corekit",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/obyw-one/NetKit.git",
       "state" : {
-        "branch" : "feat/http-transport",
-        "revision" : "99aa1cc5c4f57ca89e8881b8f2cd9fc26d3e6cb3"
+        "revision" : "58ac1c55379ea157eca42433755d4a502b34a809",
+        "version" : "3.3.0"
       }
     },
     {
