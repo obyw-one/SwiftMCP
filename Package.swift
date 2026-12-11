@@ -62,6 +62,7 @@ let package = Package(
         .target(
             name: "SwiftMCPClient",
             dependencies: [
+                "SwiftMCPCore",
                 .product(name: "CoreKit", package: "CoreKit"),
                 .product(name: "ShellKit", package: "ShellKit"),
                 .product(name: "Logging", package: "swift-log"),
@@ -95,6 +96,8 @@ let package = Package(
             name: "SwiftMCPClientTests",
             dependencies: [
                 "SwiftMCPClient",
+                "SwiftMCPCore",
+                .product(name: "CoreKit", package: "CoreKit"),
                 .product(name: "Logging", package: "swift-log"),
             ]
         ),
