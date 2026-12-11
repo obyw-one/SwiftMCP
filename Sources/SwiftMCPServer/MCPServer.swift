@@ -33,6 +33,8 @@ public actor MCPServer {
     private let serverName: String
     private let serverVersion: String
     private let protocolVersion: String
+    private let instructions: String?
+    private let callPolicy: ToolCallPolicy
 
     // MARK: - State
 
@@ -43,14 +45,23 @@ public actor MCPServer {
 
     // MARK: - Init
 
+    /// - Parameters:
+    ///   - instructions: sent on `initialize`; a client shows it to its model
+    ///     next to the tool names.
+    ///   - callPolicy: `.strict` refuses unknown or invalid arguments and
+    ///     reports how every call ended.
     public init(
         name: String,
         version: String,
-        protocolVersion: String = "2024-11-05"
+        protocolVersion: String = "2024-11-05",
+        instructions: String? = nil,
+        callPolicy: ToolCallPolicy = .passthrough
     ) {
         self.serverName = name
         self.serverVersion = version
         self.protocolVersion = protocolVersion
+        self.instructions = instructions
+        self.callPolicy = callPolicy
         self.logger = Logger(label: "swiftmcp.\(name)")
     }
 
@@ -454,7 +465,7 @@ public actor MCPServer {
     // MARK: - Handlers
 
     private func handleInitialize(_ request: JSONRPCRequest) -> JSONRPCResponse {
-        let result: JSONValue = .object([
+        var result: [String: JSONValue] = [
             "protocolVersion": .string(protocolVersion),
             "capabilities": .object([
                 "tools": .object([:]),
@@ -463,8 +474,11 @@ public actor MCPServer {
                 "name": .string(serverName),
                 "version": .string(serverVersion),
             ]),
-        ])
-        return JSONRPCResponse(id: request.id, result: result)
+        ]
+        if let instructions {
+            result["instructions"] = .string(instructions)
+        }
+        return JSONRPCResponse(id: request.id, result: .object(result))
     }
 
     private func handleToolsList(_ request: JSONRPCRequest) -> JSONRPCResponse {
@@ -500,6 +514,9 @@ public actor MCPServer {
         }
 
         guard let entry = tools[toolName] else {
+            if callPolicy == .strict {
+                return JSONRPCResponse(id: request.id, result: unknownTool(toolName))
+            }
             return JSONRPCResponse(
                 id: request.id,
                 error: MCPError(code: MCPError.invalidParams, message: "Unknown tool: \(toolName)")
@@ -512,6 +529,11 @@ public actor MCPServer {
             requestNumber: requestCount,
             requestId: request.id
         )
+
+        if callPolicy == .strict {
+            let result = await strictCall(entry, arguments: arguments, context: context)
+            return JSONRPCResponse(id: request.id, result: result)
+        }
 
         // Wave B robustness: tool-handler throws → emit JSON-RPC error, server stays alive.
         do {
@@ -526,6 +548,46 @@ public actor MCPServer {
                     message: "Tool error: \(error.localizedDescription)"
                 )
             )
+        }
+    }
+
+    // MARK: - Strict calls
+
+    private func unknownTool(_ name: String) -> JSONValue {
+        let near = NameSuggestion.closest(to: name, among: Array(tools.keys))
+        let hint = near.isEmpty ? "" : " Did you mean: \(near.joined(separator: ", "))?"
+        return DispositionReport(
+            disposition: .refused, tool: name, ran: false, reason: "Unknown tool: \(name).\(hint)"
+        ).attached()
+    }
+
+    private func strictCall(
+        _ entry: MCPToolEntry, arguments: JSONValue?, context: MCPContext
+    ) async -> JSONValue {
+        let problems = ToolArgumentCheck.problems(arguments: arguments, schema: entry.inputSchema)
+        guard problems.isEmpty else {
+            return DispositionReport(
+                disposition: .refused, tool: entry.name, ran: false,
+                reason: problems.joined(separator: "; ")
+            ).attached()
+        }
+        do {
+            let result = try await entry.handler(arguments, context)
+            let failed = result.objectValue?["isError"]?.boolValue == true
+            return DispositionReport(
+                disposition: failed ? .indeterminate : .satisfied, tool: entry.name, ran: true
+            ).attached(to: result)
+        } catch let failure as ToolCallFailure {
+            return DispositionReport(
+                disposition: failure.disposition, tool: entry.name, ran: true,
+                reason: failure.description
+            ).attached()
+        } catch {
+            logger.error("[req-\(context.requestNumber)] Tool '\(entry.name)' threw: \(error)")
+            return DispositionReport(
+                disposition: .indeterminate, tool: entry.name, ran: true,
+                reason: error.localizedDescription
+            ).attached()
         }
     }
 
