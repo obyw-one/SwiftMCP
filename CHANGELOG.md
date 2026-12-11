@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0 (2026-12-11): an HTTP client, strict calls, and server instructions
+
+**Additive**: nothing public was removed, which is why this is a minor.
+
+### Added: `MCPHTTPToolClient`, an `MCPToolClient` over HTTP, built on NetKit (#13)
+
+`MCPHTTPToolClient` (in `SwiftMCPClient`) is the consumer side for a server reached over HTTP:
+`GET /tools/list` and `POST /tools/call`, with typed Codable DTOs. It is built on NetKit's
+`TypedNetworkClient`, so the transport is NetKit's injected `HTTPTransport` (a live `URLSession` by
+default, a stub in tests) and the client holds no raw request code. `MCPServerLocation` validates the
+address and keeps a mount path. SwiftMCP now depends on NetKit from 3.3.0.
+
+### Added: opt-in strict calls and `initialize` instructions on `MCPServer` (#15)
+
+`MCPServer(..., instructions:)` is sent on `initialize`. `MCPServer(..., callPolicy: .strict)` refuses an
+unknown tool, an unknown / missing / mistyped argument or an out-of-`enum` value before the handler runs,
+with a "did you mean", and every result carries a disposition (`satisfied`, `refused`, `transient`,
+`indeterminate`) as a last content block and in `_meta."mcp/disposition"`. A server that changes nothing
+behaves as before. `ToolArgumentCheck` is the checker shikki-chat-mcp can now drop its copy of.
+
+### Changed
+
+- `MCPHTTPClientError.httpStatus` carries only the status: NetKit's status error keeps no response body.
+
 ## 0.6.0 (2026-12-10): the consumer side of an MCP server
 
 **Additive**: nothing public was removed, which is why this is a minor.
