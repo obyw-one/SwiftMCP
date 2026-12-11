@@ -2,6 +2,7 @@ import struct CoreKit.JSONCodec
 import protocol CoreKit.JSONCoding
 import enum CoreKit.PathVocabulary
 import Foundation
+import NetKit
 import SwiftMCPCore
 #if canImport(FoundationNetworking)
 import FoundationNetworking
@@ -13,7 +14,7 @@ public enum MCPHTTPClientError: Error, Equatable, Sendable {
     /// The configured address is not a usable http(s) URL.
     case invalidServerAddress(value: String, reason: String)
     /// The server answered with a non-2xx status.
-    case httpStatus(Int, body: String)
+    case httpStatus(Int)
     /// The server's answer could not be read as the shape the route promises.
     case malformedResponse(String)
 }
@@ -60,75 +61,75 @@ public struct MCPServerLocation: Sendable, Equatable {
         self.mountPath = segments.filter { !$0.isEmpty && $0 != PathVocabulary.wireSeparator }
     }
 
-    func url(appending route: [String]) -> URL? {
-        var components = URLComponents()
-        components.scheme = scheme
-        components.host = host
-        components.port = port
-        let base = URL(string: "\(scheme)://\(host)")
-        guard var url = components.url ?? base else { return nil }
-        for segment in mountPath + route { url = url.appending(component: segment) }
-        return url
+    /// The mount path as NetKit's `apiPath`: empty, or the segments behind a leading separator.
+    var apiPath: String {
+        mountPath.isEmpty ? "" : PathVocabulary.wireSeparator + mountPath.joined(separator: PathVocabulary.wireSeparator)
     }
 }
 
 // MARK: - MCPHTTPToolClient
 
-/// An `MCPToolClient` over a plain HTTP MCP server: `GET <mount>/tools/list` and `POST <mount>/tools/call`.
-///
-/// The route shapes are typed Codable models, encoded and decoded through the fleet codec; the transport is injected.
 public struct MCPHTTPToolClient: MCPToolClient {
 
     public let id: String
     public let location: MCPServerLocation
-    private let transport: any MCPHTTPTransport
-    private let codec: any JSONCoding
+    private let client: TypedNetworkClient
 
+    /// - Parameters:
+    ///   - baseURL: the server's address, `http(s)://host[:port][/mount]`; refused naming why when it is not one.
+    ///   - client: NetKit's typed client, with its `HTTPTransport` injected; the default is a live `URLSession`.
     public init(
         id: String,
         baseURL: String,
-        transport: any MCPHTTPTransport = URLSessionMCPHTTPTransport(),
-        codec: any JSONCoding = JSONCodec()
+        client: TypedNetworkClient = TypedNetworkClient()
     ) throws(MCPHTTPClientError) {
         self.id = id
         self.location = try MCPServerLocation(validating: baseURL)
-        self.transport = transport
-        self.codec = codec
+        self.client = client
     }
 
     public func listTools() async throws -> [MCPToolDescriptor] {
-        let body = try await perform(method: "GET", route: ["tools", "list"], body: nil)
-        return try decode(MCPToolsListResponse.self, from: body, route: "tools/list").tools
+        let answer: MCPToolsListResponse = try await send(MCPToolsListEndPoint(location: location))
+        return answer.tools
     }
 
     public func call(tool name: String, arguments: JSONValue?) async throws -> JSONValue {
-        let payload = try codec.encode(MCPToolCallRequest(name: name, arguments: arguments))
-        let body = try await perform(method: "POST", route: ["tools", "call"], body: payload)
-        return try decode(JSONValue.self, from: body, route: "tools/call")
+        try await send(MCPToolCallEndPoint(location: location, requestBody: MCPToolCallRequest(name: name, arguments: arguments)))
     }
 
-    private func perform(method: String, route: [String], body: Data?) async throws -> Data {
-        guard let url = location.url(appending: route) else {
-            throw MCPHTTPClientError.invalidServerAddress(value: String(describing: location), reason: "it cannot be turned into a URL")
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = method
-        if let body {
-            request.httpBody = body
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        }
-        let (data, response) = try await transport.send(request)
-        guard (200..<300).contains(response.statusCode) else {
-            throw MCPHTTPClientError.httpStatus(response.statusCode, body: String(bytes: data.prefix(512), encoding: .utf8) ?? "")
-        }
-        return data
-    }
-
-    private func decode<Value: Decodable>(_ type: Value.Type, from data: Data, route: String) throws -> Value {
+    private func send<Response: Decodable & Sendable>(_ endPoint: some TypedEndPoint) async throws -> Response {
         do {
-            return try codec.decode(type, from: data)
-        } catch {
-            throw MCPHTTPClientError.malformedResponse("\(route): \(error)")
+            return try await client.send(endPoint)
+        } catch NetworkError.unexpectedStatusCode(let status, _) {
+            throw MCPHTTPClientError.httpStatus(status)
+        } catch let error as NetworkError {
+            throw MCPHTTPClientError.malformedResponse("\(endPoint.path): \(error)")
         }
     }
+}
+
+// MARK: - End points
+
+private struct MCPToolsListEndPoint: TypedEndPoint {
+    let location: MCPServerLocation
+    let path = "/tools/list"
+    let method = RequestMethod.GET
+    let header: [String: String]? = nil
+    let requestBody: NoRequestBody? = nil
+    var scheme: String { location.scheme }
+    var host: String { location.host }
+    var port: Int? { location.port }
+    var apiPath: String { location.apiPath }
+}
+
+private struct MCPToolCallEndPoint: TypedEndPoint {
+    let location: MCPServerLocation
+    let path = "/tools/call"
+    let method = RequestMethod.POST
+    let header: [String: String]? = ["Content-Type": "application/json"]
+    let requestBody: MCPToolCallRequest?
+    var scheme: String { location.scheme }
+    var host: String { location.host }
+    var port: Int? { location.port }
+    var apiPath: String { location.apiPath }
 }

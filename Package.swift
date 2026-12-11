@@ -23,6 +23,8 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0"),
         .package(url: "https://github.com/obyw-one/CoreKit.git", from: "0.18.0"),
+        // TEMPORARY: the branch of NetKit#35 (typed endpoint + injected transport). Becomes `from: "3.3.0"` once released.
+        .package(url: "https://github.com/obyw-one/NetKit.git", branch: "feat/http-transport"),
         .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.11.0"),
     ],
     targets: [
@@ -64,6 +66,7 @@ let package = Package(
             dependencies: [
                 "SwiftMCPCore",
                 .product(name: "CoreKit", package: "CoreKit"),
+                .product(name: "NetKit", package: "NetKit"),
                 .product(name: "ShellKit", package: "ShellKit"),
                 .product(name: "Logging", package: "swift-log"),
             ]
@@ -98,6 +101,7 @@ let package = Package(
                 "SwiftMCPClient",
                 "SwiftMCPCore",
                 .product(name: "CoreKit", package: "CoreKit"),
+                .product(name: "NetKit", package: "NetKit"),
                 .product(name: "Logging", package: "swift-log"),
             ]
         ),
