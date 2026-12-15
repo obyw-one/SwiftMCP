@@ -24,7 +24,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0"),
         .package(url: "https://github.com/obyw-one/CoreKit.git", from: "0.18.0"),
         .package(url: "https://github.com/obyw-one/NetKit.git", from: "3.3.0"),
-        .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.11.0"),
+        .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.14.0"),
     ],
     targets: [
         // MARK: - SwiftMCPCore
