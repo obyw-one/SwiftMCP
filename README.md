@@ -16,7 +16,7 @@ When `modelcontextprotocol/swift-sdk` reaches protocol parity and the shikki eco
 
 | Target | Role |
 |--------|------|
-| `SwiftMCPCore` | JSON-RPC envelope types, `MCPTool` protocol, `JSONValue`, `MCPContext`, `MCPTransport`, `ToolResultBuilder` |
+| `SwiftMCPCore` | JSON-RPC envelope types, `MCPTool` protocol, `MCPContext`, `MCPTransport`, `ToolResultBuilder` | (the JSON value type is CoreKit's `JSONValue`; import it with `import enum CoreKit.JSONValue`)
 | `SwiftMCPServer` | `MCPServer` actor — stdio transport, tool registry, dispatch, robustness |
 | `SwiftMCPTesting` | `MCPTestHarness`, `withTimeout`, fixture helpers for unit tests |
 
