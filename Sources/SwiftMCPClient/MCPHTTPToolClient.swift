@@ -1,3 +1,4 @@
+import enum CoreKit.JSONValue
 import struct CoreKit.JSONCodec
 import protocol CoreKit.JSONCoding
 import enum CoreKit.PathVocabulary

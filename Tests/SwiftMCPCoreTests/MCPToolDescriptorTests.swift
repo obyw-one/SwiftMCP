@@ -1,3 +1,4 @@
+import enum CoreKit.JSONValue
 import Foundation
 import Testing
 
@@ -119,7 +120,7 @@ struct MCPToolDescriptorTests {
     @Test("A nameless entry does not decode — it could never be called")
     func namelessEntryRejected() {
         #expect(MCPToolDescriptor(jsonValue: .object(["description": .string("x")])) == nil)
-        #expect(MCPToolDescriptor(jsonValue: .object(["name": .int(7)])) == nil)
+        #expect(MCPToolDescriptor(jsonValue: .object(["name": .integer(7)])) == nil)
         #expect(MCPToolDescriptor(jsonValue: .string("echo")) == nil)
     }
 

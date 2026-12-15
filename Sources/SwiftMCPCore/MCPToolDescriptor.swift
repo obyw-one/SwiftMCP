@@ -40,6 +40,7 @@
 // server re-publishes; `Identifiable` because `name` is unique within
 // one server's catalogue by MCP contract.
 
+import enum CoreKit.JSONValue
 import Foundation
 
 // MARK: - MCPToolDescriptor

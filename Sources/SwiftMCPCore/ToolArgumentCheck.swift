@@ -1,3 +1,4 @@
+import enum CoreKit.JSONValue
 import Foundation
 import SwiftMCPCore
 
@@ -61,7 +62,7 @@ public enum ToolArgumentCheck {
     private static func matches(_ value: JSONValue, type: String) -> Bool {
         switch (type, value) {
         case ("string", .string), ("boolean", .bool), ("array", .array), ("object", .object),
-            ("integer", .int), ("number", .int), ("number", .double):
+            ("integer", .integer), ("number", .integer), ("number", .double):
             true
         case ("integer", .double(let number)):
             number == number.rounded()

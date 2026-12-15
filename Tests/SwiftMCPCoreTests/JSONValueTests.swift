@@ -1,3 +1,4 @@
+import enum CoreKit.JSONValue
 import Foundation
 import Testing
 @testable import SwiftMCPCore
@@ -17,7 +18,7 @@ struct JSONValueTests {
 
     @Test("Int round-trip")
     func intRoundTrip() throws {
-        let value = JSONValue.int(42)
+        let value = JSONValue.integer(42)
         let data = try JSONEncoder.mcp.encode(value)
         let decoded = try JSONDecoder.mcp.decode(JSONValue.self, from: data)
         #expect(decoded == value)
@@ -41,7 +42,7 @@ struct JSONValueTests {
 
     @Test("Object round-trip")
     func objectRoundTrip() throws {
-        let value = JSONValue.object(["key": .string("value"), "num": .int(1)])
+        let value = JSONValue.object(["key": .string("value"), "num": .integer(1)])
         let data = try JSONEncoder.mcp.encode(value)
         let decoded = try JSONDecoder.mcp.decode(JSONValue.self, from: data)
         #expect(decoded == value)
@@ -49,7 +50,7 @@ struct JSONValueTests {
 
     @Test("Array round-trip")
     func arrayRoundTrip() throws {
-        let value = JSONValue.array([.string("a"), .int(2), .bool(false)])
+        let value = JSONValue.array([.string("a"), .integer(2), .bool(false)])
         let data = try JSONEncoder.mcp.encode(value)
         let decoded = try JSONDecoder.mcp.decode(JSONValue.self, from: data)
         #expect(decoded == value)

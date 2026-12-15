@@ -26,6 +26,7 @@
 // every entry and change the file's shape, so ``Server`` is the WIRE model and
 // a consumer's own registry type converts into it.
 
+import enum CoreKit.JSONValue
 import Foundation
 import SwiftMCPCore
 

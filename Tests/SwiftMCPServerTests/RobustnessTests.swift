@@ -1,3 +1,4 @@
+import enum CoreKit.JSONValue
 import Foundation
 import SwiftMCPTesting
 import Testing
