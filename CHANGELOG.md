@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (next release 0.8.0): one `JSONValue`, CoreKit's
+## 0.8.0 (2026-12-15): one `JSONValue`, CoreKit's
 
 **BREAKING.** `SwiftMCPCore.JSONValue` is deleted; every API that took or returned it now uses `CoreKit.JSONValue`. No typealias: a second name would be a second vocabulary, and the duplicate made `import CoreKit` ambiguous in every consumer.
 
@@ -9,6 +9,7 @@
 - `JSONValue.from(_ any:)` becomes `JSONValue(untyped:)` (also maps `NSNull` and `NSNumber`).
 - `intValue` and `doubleValue` also accept an exactly-representable number of the other kind.
 - CoreKit floor is now 0.19.0 (the accessors).
+- Also in this release: ShellKit 0.14.0 (#18).
 
 ## 0.7.0 (2026-12-11): an HTTP client, strict calls, and server instructions
 
