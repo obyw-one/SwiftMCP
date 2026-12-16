@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (next release 0.9.0): typed tools
+## 0.9.0 (2026-12-16): typed tools
 
 **Additive**: nothing public was removed or changed, which is why this is a minor.
 
@@ -8,10 +8,15 @@
 
 A tool declares an `Input` and an `Output` (`Codable`) and one `run`. The input schema is derived from `Input`
 (`ToolSchemaProbe`: a non-optional property is required, an optional one is not, a `CaseIterable` string enum lists its
-cases, nested models, arrays, dictionaries and any-JSON fields are typed), a call is held to that schema before the tool
-runs (an unknown, missing, wrong-type or out-of-enum argument is refused with a disposition naming the reason), and the
-answer carries the output as `structuredContent` beside the text, with the call's disposition in `_meta`. There is no
-second description of the models to keep in step.
+cases, nested models, arrays, dictionaries and any-JSON fields are typed), a call is held to it before the tool runs (an
+unknown, missing, wrong-type or out-of-enum argument is refused with a disposition naming the reason), and the answer
+carries the output as `structuredContent` beside the text, with the call's disposition in `_meta`. There is no second
+description of the models to keep in step.
+
+- `argumentDescriptions` (by argument name) is merged into the derived schema as each property's `description`; an
+  argument it does not name stays bare.
+- A model with a hand-written `init(from:)` that reads sequences or nested containers directly is typed only as far as it
+  reads by type; such a tool can declare `inputSchema` itself, since the derived one is only a default.
 
 ## 0.8.0 (2026-12-15): one `JSONValue`, CoreKit's
 
