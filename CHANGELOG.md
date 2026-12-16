@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased (next release 0.11.0): typed arguments and tool lifecycle
+
+**BREAKING for `TypedMCPTool` only**, a type released in 0.9.0 and used by no published consumer yet. Everything else is additive.
+
+### Changed: a typed tool's arguments are typed, not a `[String: String]`
+
+`TypedMCPTool.Input` is now an `MCPToolInput`: a `Decodable` whose `CodingKeys` conform to `MCPToolArgument`, an enum of
+the tool's arguments in which each case carries its own `help`. The shape is shikki-plugin-api's `AbstractArgument`: the
+case is the only place an argument's help is written. The schema reads the help from the keys, and `argumentDescriptions`
+is deleted. A tool with no argument uses `MCPNoInput`.
+
+- A typed tool's default `doctor()` reports an argument that `CodingKeys` declares and the input never decodes
+  (critical), one the input decodes and `CodingKeys` does not declare (critical), and one with no help (warning).
+
+### Added: `doctor()` and `teardown()` on `MCPTool`
+
+Both default to doing nothing. `doctor()` returns `[DoctorFinding]`, CoreKit's finding type (the one shikki-plugin-api's
+`shi doctor` uses; an empty array means the tool passed). `MCPServer.doctor()` collects every tool's findings in
+registration order, and a tool whose check throws becomes a critical finding naming it. `teardown()` runs after the server
+stops answering, in the reverse order of registration, so a tool releases what it holds (a child process, a folder).
+
+There is no `prepare()`: shikki-plugin-api's command layer has none, and no consumer needs one (a tool that starts a
+resource lazily needs no eager start, and a health check is `doctor()`).
+
+- CoreKit floor is now 0.22.0, the release that has `DoctorFinding`. `SwiftMCPCore` does not depend on shikki-plugin-api.
+
 ## 0.10.0 (2026-12-16): one codec, CoreKit's, and the AI/MCP renderer
 
 ### BREAKING: one codec, CoreKit's

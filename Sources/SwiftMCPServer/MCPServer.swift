@@ -1,6 +1,7 @@
 import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
+import struct CoreKit.DoctorFinding
 import Logging
 import SwiftMCPCore
 
@@ -41,6 +42,7 @@ public actor MCPServer {
     // MARK: - State
 
     private var tools: [String: MCPToolEntry] = [:]
+    private var registrationOrder: [String] = []
     private var requestCount: Int = 0
     private let logger: Logger
     private var framingMode: FramingMode?  // Auto-detected on first message
@@ -76,6 +78,7 @@ public actor MCPServer {
             throw RegistrationError.duplicateTool(name: entry.name)
         }
         tools[entry.name] = entry
+        registrationOrder.append(entry.name)
         logger.debug("Registered tool: \(entry.name)")
     }
 
@@ -103,7 +106,32 @@ public actor MCPServer {
             logger.error("unixSocket transport not yet implemented (path: \(path))")
         }
 
+        await teardownTools()
         logger.info("\(serverName) shutting down (processed \(requestCount) requests)")
+    }
+
+    // MARK: - Tool lifecycle
+
+    /// What every registered tool reports about its own health, in registration order. A tool whose `doctor()` throws
+    /// is reported as a critical finding naming it.
+    public func doctor() async -> [DoctorFinding] {
+        var findings: [DoctorFinding] = []
+        for name in registrationOrder {
+            guard let entry = tools[name] else { continue }
+            do {
+                findings += try await entry.doctor()
+            } catch {
+                findings.append(DoctorFinding(message: "\(name): the check failed to run: \(error)", severity: .crit))
+            }
+        }
+        return findings
+    }
+
+    /// Tear every tool down, in the reverse order of registration.
+    private func teardownTools() async {
+        for name in registrationOrder.reversed() {
+            await tools[name]?.teardown()
+        }
     }
 
     // MARK: - Stdio loop
