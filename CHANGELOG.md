@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased (next release 0.9.0): typed tools
+
+**Additive**: nothing public was removed or changed, which is why this is a minor.
+
+### Added: `TypedMCPTool`, a tool declared by its models
+
+A tool declares an `Input` and an `Output` (`Codable`) and one `run`. The input schema is derived from `Input`
+(`ToolSchemaProbe`: a non-optional property is required, an optional one is not, a `CaseIterable` string enum lists its
+cases, nested models, arrays, dictionaries and any-JSON fields are typed), a call is held to that schema before the tool
+runs (an unknown, missing, wrong-type or out-of-enum argument is refused with a disposition naming the reason), and the
+answer carries the output as `structuredContent` beside the text, with the call's disposition in `_meta`. There is no
+second description of the models to keep in step.
+
 ## 0.8.0 (2026-12-15): one `JSONValue`, CoreKit's
 
 **BREAKING.** `SwiftMCPCore.JSONValue` is deleted; every API that took or returned it now uses `CoreKit.JSONValue`. No typealias: a second name would be a second vocabulary, and the duplicate made `import CoreKit` ambiguous in every consumer.
