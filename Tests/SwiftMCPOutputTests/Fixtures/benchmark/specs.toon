@@ -1,0 +1,31 @@
+[30]{slug,title,revision,status,project,waves}:
+  qos-priority-inheritance-critical-reserve-fleet-routing-2026-12-15,"QoS, part 2: priority inheritance, a critical reserve, fleet routing",2,draft,null,4
+  model-ids-live-in-data-not-in-aikit-2026-12-15,"Model ids live in data, not in AIKit",1,active,null,5
+  intelligence-facade-one-contract-2026-12-14,One contract per intelligence capability,6,active,null,7
+  plugin-output-contract-2026-12-15,One output contract for every plugin,7,active,null,11
+  signed-migrations-one-contract-2026-12-15,"One migration contract (BackendKitMigrations), the SQL embedded verbatim, every build signed and verified before any apply",4,draft,shikki,9
+  ci-per-run-github-token-2026-12-14,"A pipeline that needs private git access gets a short-lived read-only GitHub token per run from a broker on obyw-exit-de, never a server-wide secret",1,draft,obyw-one,4
+  spec-persist-typed-w1-fixture-02,Spec Persist Typed Write Fixture,1,draft,null,1
+  fleet-tooling-native-swift-2026-12-10,"Fleet tooling is native Swift: `kagami fleet`, rules as typed values, one config format, one binary (shi-qa)",4,draft,shikki,7
+  core-cli-on-plugin-api-corev-2026-12-13,"The whole core CLI on shikki-plugin-api: one verb shape, logger / NATS / telemetry / lifecycle from one place, a ratchet that only falls",2,draft,shikki,24
+  shi-secrets-as-a-real-plugin-2026-12-11,shi secrets becomes a real shikki plugin living in shi-secrets (consolidation C3-C4),4,draft,shikki,6
+  health-mesh-wiring-2026-12-11,"Health mesh: construct the scheduler, register the probes, and make shi health answer (remaining waves after the first wiring PR)",1,draft,shikki,0
+  claim-extractor-anti-fabrication-2026-12-11,"Claim extractor: verify \"PR merged / tag pushed / sha on branch\" claims in an agent's report against the real state",1,draft,shikki,0
+  signed-gate-outcome-retryloop-2026-12-11,"Signed gate outcome: a stage attempt is accepted only with a gate result the gate runner signed (salvaged from ShikkiCore RetryLoop)",1,draft,shikki,0
+  rule-layers-company-scale-2026-12-11,"Rule layers at company scale, phase 1: a floor the census verifies from outside, lint and detector rules only",3,draft,shikki,6
+  one-path-ssot-fleet-wide-2026-11-24,"One Path SSoT, fleet-wide",6,draft,null,27
+  moto-cache-published-on-orphan-branch-2026-12-11,"The moto cache is published per source commit on an orphan branch, and pulled by anyone on the team",1,draft,moto,5
+  one-dispatchable-facade-step-1-2026-12-11,"Dispatchable is the one facade: a typed result with a Disposition, declared execution shapes, an honest stop",1,active,shikki,3
+  view-ir-viewnode-migration,"ViewNode is the one IR: migrate and retire the KatagamiView family",3,draft,null,8
+  shi-every-process-is-known-owned-stoppable-2026-12-11,"Every process shikki starts is known, owned, stoppable and restartable",1,active,shikki,5
+  configurator-aph-fitter-cabin-epic,APH fitter and back-office tool,22,draft,null,12
+  aph-virtual-cab-productisation-2026-10-22,"§0 — What changed since revision 1, and what this is",4,draft,null,0
+  shikki-project-only-born-through-shi-init-2026-12-10,"A shikki project is only born through shi init: refuse un-initialised projects, make init complete and idempotent, create repos through shi project new, census the fleet, and stop lanes creating repos by hand",1,active,shikki,7
+  spec-rules-and-tddp-in-db-2026-12-10,@db holds the whole spec,4,active,null,7
+  shi-secrets-rehearsal-one-prompt-and-named-unlock-steps-2026-12-10,"Vault rehearsal: one prompt, and a failure that names its step",2,active,shi-secrets,1
+  shi-mascot-animation-system,Mascot animation system,9,active,null,13
+  shi-secrets-vault-lifecycle-three-plans-2026-12-09,shi-secrets — vault lifecycle audit + three meta-plans,1,active,shi-secrets,8
+  backup-verify-must-restore-not-parse-a-toc-2026-09-30,A backup is verified by restoring it — TOC parseability is not evidence,1,active,shikki,5
+  a-gate-that-has-never-failed-is-not-a-gate-2026-11-25,A gate that has never failed is not a gate,3,active,null,3
+  governor-budget-actual-cost-and-anomaly-circuit-breaker-2026-12-07,The governor stops the chain when a wave drifts,2,active,null,4
+  enterprise-safety-hardening-2026-11-07,enterprise-safety-hardening-2026-11-07,3,active,null,3
