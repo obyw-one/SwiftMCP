@@ -97,6 +97,15 @@ private struct NothingTool: TypedMCPTool {
     }
 }
 
+private struct ListTool: TypedMCPTool {
+    static let name = "list"
+    static let description = "Answers with a list."
+
+    func run(_ input: MCPNoInput, context _: MCPContext) async throws -> TypedToolReply<[String]> {
+        TypedToolReply(summary: "2 items", output: ["a", "b"])
+    }
+}
+
 private let context = MCPContext(logger: Logger(label: "test"), requestNumber: 0, requestId: nil)
 
 @Suite("TypedMCPTool: the schema comes from the model, the call is held to it")
@@ -219,5 +228,14 @@ struct TypedToolTests {
         #expect(try await NothingTool().doctor().isEmpty)
         let reply = try await NothingTool().handle(.object([:]), context: context)
         #expect(reply["isError"]?.boolValue == false)
+    }
+
+    @Test("an output that is not an object stays in the text alone, because structuredContent is an object")
+    func listOutputHasNoStructuredContent() async throws {
+        let reply = try await ListTool().handle(.object([:]), context: context)
+
+        #expect(reply["structuredContent"] == nil)
+        #expect(reply["content"]?.arrayValue?.first?["text"]?.stringValue == "2 items\n[\"a\",\"b\"]")
+        #expect(reply["isError"]?.boolValue != true)
     }
 }

@@ -70,10 +70,9 @@ extension TypedMCPTool {
         let encoded = try JSONCodec().encode(reply.output)
         let output = try JSONCodec().decode(JSONValue.self, from: encoded)
         let text = [reply.summary, String(decoding: encoded, as: UTF8.self)].filter { !$0.isEmpty }.joined(separator: "\n")
-        let envelope: JSONValue = .object([
-            "content": .array([.object(["type": .string("text"), "text": .string(text)])]),
-            "structuredContent": output,
-        ])
+        var fields: [String: JSONValue] = ["content": .array([.object(["type": .string("text"), "text": .string(text)])])]
+        if case .object = output { fields["structuredContent"] = output }
+        let envelope = JSONValue.object(fields)
         return DispositionReport(disposition: .satisfied, tool: Self.name, ran: true).attached(to: envelope)
     }
 

@@ -18,7 +18,10 @@ is deleted. A tool with no argument uses `MCPNoInput`.
 
 `TypedMCPTool` wrote the text content as the summary plus the output pretty-printed, and attached the same output as
 `structuredContent`: the payload twice, the text copy in its most token-expensive form. The text is now the summary and
-the output's compact form (`JSONCodec`, sorted keys, no indentation) on one line. `structuredContent` is unchanged.
+the output's compact form (`JSONCodec`, sorted keys, no indentation) on one line. `structuredContent` is attached only when
+the output is an object, because MCP defines it as an object: a tool whose output is a list or a scalar had its answer
+refused by a client that validates it (found when the develop gateway's `chat.search_tools`, a typed tool answering a list,
+failed with a schema validation error), and now answers in the text alone.
 
 ### Added: `doctor()` and `teardown()` on `MCPTool`
 
