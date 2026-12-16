@@ -4,9 +4,6 @@ import Foundation
 // MARK: - ToolSchemaProbe
 
 /// The JSON Schema of a `Decodable` type, derived by decoding it from a decoder that records what it is asked for.
-///
-/// A property read with `decode` is required, one read with `decodeIfPresent` is optional, and the type asked for is the
-/// property's type. A model that refuses its dummy values still reports every property it read before it refused.
 public enum ToolSchemaProbe {
     /// The schema of `type`: an object with its properties and the ones it requires.
     public static func schema<Model: Decodable>(for type: Model.Type) -> JSONValue {

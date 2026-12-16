@@ -17,10 +17,6 @@ public struct TypedToolReply<Output: Encodable & Sendable>: Sendable {
 // MARK: - TypedMCPTool
 
 /// A tool declared by its models: `Input` is what a call must decode into, `Output` what the tool answers.
-///
-/// The input schema is derived from `Input` (``ToolSchemaProbe``), a call is held to it before the tool runs, and the
-/// answer carries the output as `structuredContent` beside the text, with the call's disposition in `_meta`. A tool
-/// that declares its models this way has no second description of them to keep in step.
 public protocol TypedMCPTool: MCPTool {
     associatedtype Input: Decodable & Sendable
     associatedtype Output: Encodable & Sendable
