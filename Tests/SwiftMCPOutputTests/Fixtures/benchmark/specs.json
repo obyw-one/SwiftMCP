@@ -1,0 +1,242 @@
+[
+  {
+    "slug": "qos-priority-inheritance-critical-reserve-fleet-routing-2026-12-15",
+    "title": "QoS, part 2: priority inheritance, a critical reserve, fleet routing",
+    "revision": 2,
+    "status": "draft",
+    "project": null,
+    "waves": 4
+  },
+  {
+    "slug": "model-ids-live-in-data-not-in-aikit-2026-12-15",
+    "title": "Model ids live in data, not in AIKit",
+    "revision": 1,
+    "status": "active",
+    "project": null,
+    "waves": 5
+  },
+  {
+    "slug": "intelligence-facade-one-contract-2026-12-14",
+    "title": "One contract per intelligence capability",
+    "revision": 6,
+    "status": "active",
+    "project": null,
+    "waves": 7
+  },
+  {
+    "slug": "plugin-output-contract-2026-12-15",
+    "title": "One output contract for every plugin",
+    "revision": 7,
+    "status": "active",
+    "project": null,
+    "waves": 11
+  },
+  {
+    "slug": "signed-migrations-one-contract-2026-12-15",
+    "title": "One migration contract (BackendKitMigrations), the SQL embedded verbatim, every build signed and verified before any apply",
+    "revision": 4,
+    "status": "draft",
+    "project": "shikki",
+    "waves": 9
+  },
+  {
+    "slug": "ci-per-run-github-token-2026-12-14",
+    "title": "A pipeline that needs private git access gets a short-lived read-only GitHub token per run from a broker on obyw-exit-de, never a server-wide secret",
+    "revision": 1,
+    "status": "draft",
+    "project": "obyw-one",
+    "waves": 4
+  },
+  {
+    "slug": "spec-persist-typed-w1-fixture-02",
+    "title": "Spec Persist Typed Write Fixture",
+    "revision": 1,
+    "status": "draft",
+    "project": null,
+    "waves": 1
+  },
+  {
+    "slug": "fleet-tooling-native-swift-2026-12-10",
+    "title": "Fleet tooling is native Swift: `kagami fleet`, rules as typed values, one config format, one binary (shi-qa)",
+    "revision": 4,
+    "status": "draft",
+    "project": "shikki",
+    "waves": 7
+  },
+  {
+    "slug": "core-cli-on-plugin-api-corev-2026-12-13",
+    "title": "The whole core CLI on shikki-plugin-api: one verb shape, logger / NATS / telemetry / lifecycle from one place, a ratchet that only falls",
+    "revision": 2,
+    "status": "draft",
+    "project": "shikki",
+    "waves": 24
+  },
+  {
+    "slug": "shi-secrets-as-a-real-plugin-2026-12-11",
+    "title": "shi secrets becomes a real shikki plugin living in shi-secrets (consolidation C3-C4)",
+    "revision": 4,
+    "status": "draft",
+    "project": "shikki",
+    "waves": 6
+  },
+  {
+    "slug": "health-mesh-wiring-2026-12-11",
+    "title": "Health mesh: construct the scheduler, register the probes, and make shi health answer (remaining waves after the first wiring PR)",
+    "revision": 1,
+    "status": "draft",
+    "project": "shikki",
+    "waves": 0
+  },
+  {
+    "slug": "claim-extractor-anti-fabrication-2026-12-11",
+    "title": "Claim extractor: verify \"PR merged / tag pushed / sha on branch\" claims in an agent's report against the real state",
+    "revision": 1,
+    "status": "draft",
+    "project": "shikki",
+    "waves": 0
+  },
+  {
+    "slug": "signed-gate-outcome-retryloop-2026-12-11",
+    "title": "Signed gate outcome: a stage attempt is accepted only with a gate result the gate runner signed (salvaged from ShikkiCore RetryLoop)",
+    "revision": 1,
+    "status": "draft",
+    "project": "shikki",
+    "waves": 0
+  },
+  {
+    "slug": "rule-layers-company-scale-2026-12-11",
+    "title": "Rule layers at company scale, phase 1: a floor the census verifies from outside, lint and detector rules only",
+    "revision": 3,
+    "status": "draft",
+    "project": "shikki",
+    "waves": 6
+  },
+  {
+    "slug": "one-path-ssot-fleet-wide-2026-11-24",
+    "title": "One Path SSoT, fleet-wide",
+    "revision": 6,
+    "status": "draft",
+    "project": null,
+    "waves": 27
+  },
+  {
+    "slug": "moto-cache-published-on-orphan-branch-2026-12-11",
+    "title": "The moto cache is published per source commit on an orphan branch, and pulled by anyone on the team",
+    "revision": 1,
+    "status": "draft",
+    "project": "moto",
+    "waves": 5
+  },
+  {
+    "slug": "one-dispatchable-facade-step-1-2026-12-11",
+    "title": "Dispatchable is the one facade: a typed result with a Disposition, declared execution shapes, an honest stop",
+    "revision": 1,
+    "status": "active",
+    "project": "shikki",
+    "waves": 3
+  },
+  {
+    "slug": "view-ir-viewnode-migration",
+    "title": "ViewNode is the one IR: migrate and retire the KatagamiView family",
+    "revision": 3,
+    "status": "draft",
+    "project": null,
+    "waves": 8
+  },
+  {
+    "slug": "shi-every-process-is-known-owned-stoppable-2026-12-11",
+    "title": "Every process shikki starts is known, owned, stoppable and restartable",
+    "revision": 1,
+    "status": "active",
+    "project": "shikki",
+    "waves": 5
+  },
+  {
+    "slug": "configurator-aph-fitter-cabin-epic",
+    "title": "APH fitter and back-office tool",
+    "revision": 22,
+    "status": "draft",
+    "project": null,
+    "waves": 12
+  },
+  {
+    "slug": "aph-virtual-cab-productisation-2026-10-22",
+    "title": "§0 — What changed since revision 1, and what this is",
+    "revision": 4,
+    "status": "draft",
+    "project": null,
+    "waves": 0
+  },
+  {
+    "slug": "shikki-project-only-born-through-shi-init-2026-12-10",
+    "title": "A shikki project is only born through shi init: refuse un-initialised projects, make init complete and idempotent, create repos through shi project new, census the fleet, and stop lanes creating repos by hand",
+    "revision": 1,
+    "status": "active",
+    "project": "shikki",
+    "waves": 7
+  },
+  {
+    "slug": "spec-rules-and-tddp-in-db-2026-12-10",
+    "title": "@db holds the whole spec",
+    "revision": 4,
+    "status": "active",
+    "project": null,
+    "waves": 7
+  },
+  {
+    "slug": "shi-secrets-rehearsal-one-prompt-and-named-unlock-steps-2026-12-10",
+    "title": "Vault rehearsal: one prompt, and a failure that names its step",
+    "revision": 2,
+    "status": "active",
+    "project": "shi-secrets",
+    "waves": 1
+  },
+  {
+    "slug": "shi-mascot-animation-system",
+    "title": "Mascot animation system",
+    "revision": 9,
+    "status": "active",
+    "project": null,
+    "waves": 13
+  },
+  {
+    "slug": "shi-secrets-vault-lifecycle-three-plans-2026-12-09",
+    "title": "shi-secrets — vault lifecycle audit + three meta-plans",
+    "revision": 1,
+    "status": "active",
+    "project": "shi-secrets",
+    "waves": 8
+  },
+  {
+    "slug": "backup-verify-must-restore-not-parse-a-toc-2026-09-30",
+    "title": "A backup is verified by restoring it — TOC parseability is not evidence",
+    "revision": 1,
+    "status": "active",
+    "project": "shikki",
+    "waves": 5
+  },
+  {
+    "slug": "a-gate-that-has-never-failed-is-not-a-gate-2026-11-25",
+    "title": "A gate that has never failed is not a gate",
+    "revision": 3,
+    "status": "active",
+    "project": null,
+    "waves": 3
+  },
+  {
+    "slug": "governor-budget-actual-cost-and-anomaly-circuit-breaker-2026-12-07",
+    "title": "The governor stops the chain when a wave drifts",
+    "revision": 2,
+    "status": "active",
+    "project": null,
+    "waves": 4
+  },
+  {
+    "slug": "enterprise-safety-hardening-2026-11-07",
+    "title": "enterprise-safety-hardening-2026-11-07",
+    "revision": 3,
+    "status": "active",
+    "project": null,
+    "waves": 3
+  }
+]

@@ -19,12 +19,15 @@ let package = Package(
         .library(name: "SwiftMCPTesting", targets: ["SwiftMCPTesting"]),
         .library(name: "SwiftMCPConfig", targets: ["SwiftMCPConfig"]),
         .library(name: "SwiftMCPClient", targets: ["SwiftMCPClient"]),
+        .library(name: "SwiftMCPOutput", targets: ["SwiftMCPOutput"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0"),
         .package(url: "https://github.com/obyw-one/CoreKit.git", from: "0.19.0"),
         .package(url: "https://github.com/obyw-one/NetKit.git", from: "3.3.0"),
         .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.14.0"),
+        .package(url: "https://github.com/shikki-io/shikki-plugin-api.git", from: "0.27.0"),
+        .package(url: "https://github.com/toon-format/toon-swift.git", from: "0.5.2"),
     ],
     targets: [
         // MARK: - SwiftMCPCore
@@ -72,6 +75,17 @@ let package = Package(
             ]
         ),
 
+        // MARK: - SwiftMCPOutput
+        .target(
+            name: "SwiftMCPOutput",
+            dependencies: [
+                "SwiftMCPCore",
+                "SwiftMCPServer",
+                .product(name: "ShikkiPluginAPI", package: "shikki-plugin-api"),
+                .product(name: "ToonFormat", package: "toon-swift"),
+            ]
+        ),
+
         // MARK: - SwiftMCPTesting
         // Test helpers: synthetic stdin/stdout pipes, fixture loaders, timeout assertions.
         .target(
@@ -108,6 +122,16 @@ let package = Package(
         .testTarget(
             name: "SwiftMCPConfigTests",
             dependencies: ["SwiftMCPConfig"]
+        ),
+        .testTarget(
+            name: "SwiftMCPOutputTests",
+            dependencies: [
+                "SwiftMCPCore",
+                "SwiftMCPOutput",
+                .product(name: "ShikkiPluginAPI", package: "shikki-plugin-api"),
+                .product(name: "ToonFormat", package: "toon-swift"),
+            ],
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(
             name: "SwiftMCPTestingTests",

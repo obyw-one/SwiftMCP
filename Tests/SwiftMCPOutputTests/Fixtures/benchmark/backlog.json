@@ -1,0 +1,212 @@
+[
+  {
+    "id": "d65bd6d7",
+    "title": "SuperChallengeP0 kagami scope times out at base: 0 tests pass, 6-14 s",
+    "priority": "1",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "b5bcf05d",
+    "title": "Set up the second NUC to run shikki (fleet node for QoS W4 routing)",
+    "priority": "2",
+    "status": "raw",
+    "source": "conversation"
+  },
+  {
+    "id": "77fad47c",
+    "title": "QoS part 2: priority inheritance on shared slots, a critical reserve never lent to batch, routing by node capability over NATS (spec 4f1c2a7e)",
+    "priority": "1",
+    "status": "ready",
+    "source": "conversation"
+  },
+  {
+    "id": "2d8ce625",
+    "title": "Two LaunchAgents both run shi daemon (io.shikki.kernel on shi-dev, io.shikki.daemon on shi); the loser crash-loops",
+    "priority": "1",
+    "status": "ready",
+    "source": "agent"
+  },
+  {
+    "id": "32d0dd93",
+    "title": "shikki-io-emit: the private shi-design resolve fails anonymously (it always did); first consumer of the per-run token spec 57d18b75",
+    "priority": "1",
+    "status": "ready",
+    "source": "agent"
+  },
+  {
+    "id": "c17cd371",
+    "title": "CORRECTION: `hanko get` after `set` is not a bug — default get returns an EPHEMERAL TOKEN (a UUID); --value returns the plaintext",
+    "priority": "50",
+    "status": "killed",
+    "source": "agent"
+  },
+  {
+    "id": "8a2cbcde",
+    "title": "shi-secrets broker: startup blocks on the Touch ID Keychain read, so the socket never binds until a finger touches the sensor",
+    "priority": "1",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "3f11469c",
+    "title": "ShellKit: TimedShellExecutorStdinTests \"reads stdin to EOF returns at once\" fails intermittently on Linux: the child's exit is noticed ~5 s late (5.05 to 5.42 s)",
+    "priority": "20",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "b409a193",
+    "title": "shi-qa: the KagamiRunnerTests target does not compile on Linux (ConcurrentDrainTests uses sqlite3 symbols that are not imported there)",
+    "priority": "25",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "33e51785",
+    "title": "AIKit: develop's linux-test and macos-build are both red (dash `set -o pipefail`; read-only `/kagami` clone)",
+    "priority": "25",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "eda0fde1",
+    "title": "ShellKit: TimedShellExecutorStdinTests \"reads stdin to EOF returns at once\" fails intermittently on Linux at the deadline (5.05 to 5.42 s)",
+    "priority": "20",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "f6bf13c7",
+    "title": "shi-secrets: main's fleet-lint is red with 159 standing findings, the repo is not wired to the fleet lint",
+    "priority": "30",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "3edd69fd",
+    "title": "shikki-plugin-api: develop's fleet-lint is red with 11 standing findings (hardcoded NATS subjects in NATSPluginTransportTests)",
+    "priority": "30",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "74424d43",
+    "title": "A crash-looping secrets broker must not cost every caller 10 s: fast-fail with a typed 'broker unavailable' after the first failed auto-start",
+    "priority": "20",
+    "status": "ready",
+    "source": "agent"
+  },
+  {
+    "id": "fb291807",
+    "title": "AIKit: migrate signed provider config in (never into shikki; keep AIKit's surface small)",
+    "priority": "50",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "5acadb8d",
+    "title": "AIKit: migrate provider trust levels and workspace trust policy in (never into shikki; keep AIKit's surface small)",
+    "priority": "50",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "98b03071",
+    "title": "AIKit: migrate the provider circuit breaker in (never into shikki; keep AIKit's surface small)",
+    "priority": "50",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "97db5775",
+    "title": "ShikkiMCP: a generic read tool for agent_events (by event_type and payload key), so pickup_complete rows are retrievable without psql",
+    "priority": "30",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "53051d38",
+    "title": "Two Woodpecker pipelines on one agent share ~/.kagami/history.db: a green e2e exits 2 on lock_contention (shi-secrets 63/64)",
+    "priority": "1",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "ba02f17a",
+    "title": "P1: shikki callers of shi_get_plans must pass detail:\"full\" BEFORE installing a shikki-mcp with ShikkiMCP#67 (list paging)",
+    "priority": "10",
+    "status": "raw",
+    "source": "conversation"
+  },
+  {
+    "id": "d88a09df",
+    "title": "P1: shikki sends undeclared arguments to shikki-mcp (~27 call sites) — fix BEFORE installing a shikki-mcp that refuses unknown arguments",
+    "priority": "10",
+    "status": "raw",
+    "source": "conversation"
+  },
+  {
+    "id": "6a3fe019",
+    "title": "shi-design ds-tokens pipeline is red at base: ds-emit validate says \"kintsugi: missing palette.tokens.json\"",
+    "priority": "30",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "31cdac2c",
+    "title": "Lazy MCP tool loading: sessions see 3 meta-tools (search, describe, call), schemas load on demand",
+    "priority": "30",
+    "status": "raw",
+    "source": "conversation"
+  },
+  {
+    "id": "31b7120c",
+    "title": "shi-design mascot: no menu bar surface",
+    "priority": "40",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "a64edcdd",
+    "title": "Mascot editor on native (macOS/iOS) and terminal: only the web page exists",
+    "priority": "30",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "f8dcab8e",
+    "title": "flsh import: whisper repetition loop at the end of a recording is kept as transcript",
+    "priority": "30",
+    "status": "raw",
+    "source": "conversation"
+  },
+  {
+    "id": "0dec1a45",
+    "title": "AI layer on AIKit: one provider resolver per stage + no-direct-client ratchet (spec 8badc87f, closed #1882)",
+    "priority": "30",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "0d734278",
+    "title": "shikki consumes kagami and moto as shipped: spec 3c2a9e4e W2/W4/W5 (re-scope of closed #1839)",
+    "priority": "40",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "be58fe72",
+    "title": "Config: the config file and the connection each have one owner (re-scope of closed #1783)",
+    "priority": "35",
+    "status": "raw",
+    "source": "agent"
+  },
+  {
+    "id": "96a81032",
+    "title": "Wave lifecycle spec 33bb7fa0: audit what #1763/#1820 carried that develop still lacks",
+    "priority": "30",
+    "status": "raw",
+    "source": "agent"
+  }
+]
