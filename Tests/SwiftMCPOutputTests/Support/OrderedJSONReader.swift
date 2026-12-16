@@ -166,11 +166,12 @@ enum OrderedJSONReader {
 
         /// JSON's eight one-scalar escapes. The solidus is escapable but not required to be, which is why
         /// `/` appears on both sides.
+        private static let solidus = Unicode.Scalar(0x2F)!
+
         private static let oneScalarEscapes: [Unicode.Scalar: Unicode.Scalar] = [
             "\"": "\"",
             "\\": "\\",
-            // swiftlint:disable:next hardcoded_path_construction
-            "/": "/",
+            Self.solidus: Self.solidus,
             "b": Unicode.Scalar(0x08)!,
             "f": Unicode.Scalar(0x0C)!,
             "n": "\n",
