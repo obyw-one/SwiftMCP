@@ -6,17 +6,8 @@ import ToonFormat
 
 // MARK: - AgentRenderer
 
-/// The renderer a model reads: an ``ShikkiPluginAPI/OutputDocument`` as TOON text beside a
-/// `structuredContent` payload.
-///
-/// TOON is the verdict of the spec's own benchmark — equal task success to JSON (36/36 each), 19% fewer
-/// payload tokens, lossless on every list of the corpus — and it is produced here by the official
-/// `toon-format/toon-swift` package. **This module writes no TOON encoder and no TOON decoder.** Anything the
-/// format owes, including nested field groups, is owed by that package; ``encode(_:)`` is the only place it
-/// is called, so the renderer's output and the conformance suite's output come from one code path rather than
-/// two that were written from the same description.
-///
-/// A plugin never constructs this type: it emits a document, and the host picks the renderer.
+/// The renderer a model reads: an ``ShikkiPluginAPI/OutputDocument`` as TOON text beside a `structuredContent` payload.
+/// TOON comes from the official `toon-format/toon-swift` package; this module writes no encoder, and ``encode(_:)`` is the only call.
 public struct AgentRenderer: OutputRenderer, Sendable {
 
     // MARK: - Encoding
@@ -47,10 +38,8 @@ public struct AgentRenderer: OutputRenderer, Sendable {
 
     // MARK: - The encode seam
 
-    /// Write a TOON value as text. **The one place this package calls the TOON encoder.**
-    ///
-    /// Throws whatever `TOONEncoder` throws — a value nested past its depth limit, a non-conforming float —
-    /// so a caller sees the library's own refusal rather than a substitute of this module's invention.
+    /// Write a TOON value as text; the one place this package calls the TOON encoder.
+    /// It throws what `TOONEncoder` throws, so a caller sees the library's own refusal.
     public func encode(_ value: TOONValue) throws -> String {
         try encode(value, encoding: encoding)
     }
@@ -74,10 +63,7 @@ public struct AgentRenderer: OutputRenderer, Sendable {
     // MARK: - OutputRenderer
 
     /// The document as TOON text, with no trailing newline.
-    ///
-    /// Falls back to `PlainTextRenderer` when the encoder refuses the value. The protocol cannot throw, and a
-    /// renderer that answered an empty string would turn a refusal into silence — the reader would see an
-    /// answer that is simply missing. Plain prose is a worse rendering, not a lost one.
+    /// Falls back to `PlainTextRenderer` when the encoder refuses, because the protocol cannot throw and silence would hide it.
     public func render(_ document: OutputDocument) -> String {
         guard let text = try? encode(toonValue(for: document)) else {
             return PlainTextRenderer().render(document)
@@ -87,12 +73,8 @@ public struct AgentRenderer: OutputRenderer, Sendable {
 
     // MARK: - The document's data model
 
-    /// The document as a TOON value.
-    ///
-    /// A document that is nothing but one non-empty, unpaged, untitled list becomes the ROOT array, which is
-    /// the tabular form the benchmark measured (`[30]{id,title,…}:`) and the cheapest shape a model can be
-    /// handed. Every other document becomes an object, because a message, a key-value block, a page or a
-    /// second list has nowhere to live in a bare array.
+    /// The document as a TOON value: a lone non-empty, unpaged, untitled list is the root array, the tabular form.
+    /// Every other document is an object, because a message, a key-value block or a page has nowhere to live in a bare array.
     public func toonValue(for document: OutputDocument) -> TOONValue {
         if let list = document.soleBareList {
             return Self.rows(of: list)
@@ -100,11 +82,7 @@ public struct AgentRenderer: OutputRenderer, Sendable {
         return .object(Self.object(for: document))
     }
 
-    /// The document as MCP `structuredContent`.
-    ///
-    /// Always an object, including for the single-list document that ``toonValue(for:)`` emits bare: MCP's
-    /// `structuredContent` is an object, and a list arrives under `items` beside its `page`, which is the
-    /// envelope the output contract already specifies for the JSON form.
+    /// The document as MCP `structuredContent`, always an object: a lone list arrives under `items` beside its `page`.
     public func structuredContent(for document: OutputDocument) -> JSONValue {
         Self.json(.object(Self.object(for: document)))
     }
@@ -155,9 +133,8 @@ extension AgentRenderer {
         ])
     }
 
-    /// A key a TOON writer leaves unquoted: lowercase, with every other run of characters becoming one
-    /// underscore. A quoted key costs tokens on every row of a table, which is the one thing this renderer
-    /// exists to save.
+    /// A key a TOON writer leaves unquoted: lowercase, with other runs of characters becoming one underscore.
+    /// A quoted key costs tokens on every row of a table, which is what this renderer exists to save.
     fileprivate static func slug(_ text: String, fallback: String) -> String {
         var out = ""
         var pendingSeparator = false
@@ -191,10 +168,8 @@ extension AgentRenderer {
 
 // MARK: - KeyedBuilder
 
-/// Collects a document's blocks under stable key names, in the order they were declared.
-///
-/// A document may hold two messages or two lists; TOON keys are unique, so the second occurrence takes a
-/// numeric suffix rather than overwriting the first.
+/// Collects a document's blocks under stable key names, in declaration order.
+/// TOON keys are unique, so a second message or list takes a numeric suffix instead of overwriting the first.
 private struct KeyedBuilder {
 
     private(set) var object = TOONObject()

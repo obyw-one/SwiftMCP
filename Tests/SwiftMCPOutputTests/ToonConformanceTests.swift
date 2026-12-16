@@ -11,10 +11,8 @@ import ToonFormat
 @Suite("TOON conformance — the package's own fixtures")
 struct ToonPackageConformanceTests {
 
-    /// Guards the suite below against a false green.
-    ///
-    /// `@Test(arguments:)` over an empty collection reports success, so a corpus that failed to load would
-    /// make every conformance case vanish and the gate pass. This test is the floor that cannot vanish.
+    /// Guards the suite below against a false green: `@Test(arguments:)` over an empty collection reports success.
+    /// This test is the floor that cannot vanish when the corpus fails to load.
     @Test("the corpus loads from the resolved package, whole")
     func corpusLoads() throws {
         let cases = try ToonPackageFixtures.encode.get()
@@ -33,11 +31,8 @@ struct ToonPackageConformanceTests {
         #expect(provenance["sha"]?.count == 40)
     }
 
-    /// T-PO-17 — every encode fixture of the package passes through the renderer and matches.
-    ///
-    /// The fixture goes through ``AgentRenderer/encode(_:encoding:)``, the renderer's own and only call into
-    /// the TOON writer. Running `TOONEncoder` directly here would prove the dependency works and say nothing
-    /// about what this package emits.
+    /// Every encode fixture of the package passes through the renderer and matches.
+    /// It goes through ``AgentRenderer/encode(_:encoding:)``, the renderer's only call into the TOON writer.
     @Test("T-PO-17 encode", arguments: ToonPackageFixtures.cases)
     func encodeFixture(_ fixture: ToonPackageFixture) throws {
         let renderer = AgentRenderer()
@@ -60,21 +55,15 @@ struct ToonPackageConformanceTests {
 @Suite("TOON conformance — the W1 benchmark lists")
 struct BenchmarkListEncodingTests {
 
-    /// The four lists the spec's wave 1 measured: three real uniform lists and the non-uniform negative case.
+    /// The four benchmark lists: three real uniform lists and the non-uniform negative case.
     static let lists = ["plans", "backlog", "specs", "mixed"]
 
-    /// What wave 1 recorded, byte for byte: plans 2569, backlog 4241, specs 4316, mixed 3819.
-    ///
-    /// A size is a cheap, independent reading of the same bytes — a renderer that regressed into a different
-    /// shape would still have to hit the count to get past it, and the figure is the one the spec's rev 8
-    /// states, so the two artefacts can be compared without running anything.
+    /// What the benchmark recorded, byte for byte: plans 2569, backlog 4241, specs 4316, mixed 3819.
+    /// A size is an independent reading of the same bytes, so a regressed shape would still have to hit the count.
     static let recordedSizes = ["plans": 2569, "backlog": 4241, "specs": 4316, "mixed": 3819]
 
-    /// T-PO-18 — the four benchmark lists encode byte-identical to the recorded outputs.
-    ///
-    /// The recorded `.toon` files are wave 1's own output, produced by its Python encoder before this
-    /// package existed. They are the measurement the 19%-fewer-tokens verdict rests on: if the Swift path
-    /// emitted anything else, the verdict would no longer describe what ships.
+    /// The four benchmark lists encode byte-identical to the recorded outputs.
+    /// The recorded `.toon` files are the measurement the token verdict rests on, so the Swift path must emit the same.
     @Test("T-PO-18 byte-identical to the recorded output", arguments: lists)
     func encodesAsRecorded(_ list: String) throws {
         let rows = try BenchmarkCorpus.rows(list)
@@ -86,13 +75,8 @@ struct BenchmarkListEncodingTests {
         #expect(Data(encoded.utf8).count == Self.recordedSizes[list])
     }
 
-    /// T-PO-15 (the half this repository owns) — the adopted format round-trips every row of the corpus, no
-    /// field lost.
-    ///
-    /// The other half — that the benchmark report carries every cell and applies its decision rule as
-    /// written — is asserted where the report lives, by wave 1's own gate in `shikki`
-    /// (`kagami test --scope ListEncodingBenchmark`). A copy of that report here would be a second source of
-    /// truth for a measurement this package did not make.
+    /// The adopted format round-trips every row of the corpus, no field lost.
+    /// That the benchmark report carries every cell is asserted in shikki's `ListEncodingBenchmark` scope, not copied here.
     @Test("T-PO-15 the adopted format round-trips every row", arguments: lists)
     func roundTripsEveryRow(_ list: String) throws {
         let rows = try BenchmarkCorpus.rows(list)
@@ -132,9 +116,8 @@ struct AgentRendererDocumentTests {
             page: page)
     }
 
-    /// A cell of an ``OutputList`` is text — the contract stringifies it before a renderer sees it — so a
-    /// cell that LOOKS like a number is quoted. That is the format doing its job: unquoted, `2` would decode
-    /// back as the integer 2 and the round trip would silently retype the column.
+    /// A cell of an ``OutputList`` is text, so a cell that looks like a number is quoted.
+    /// Unquoted, `2` would decode back as an integer and the round trip would retype the column.
     @Test("a lone list is the bare root table, with slugged column keys")
     func soleListIsRootTabular() throws {
         let text = AgentRenderer().render(.list(Self.list()))
@@ -267,9 +250,8 @@ struct AgentRendererStructuredContentTests {
         #expect(result["isError"] == nil)
     }
 
-    /// A strict call wraps a handler's result in a ``DispositionReport``; the wrapping copies the envelope,
-    /// so a payload added by this renderer has to survive it. If it did not, `structuredContent` would work
-    /// only on servers that never enabled strict calls.
+    /// A strict call wraps a handler's result in a ``DispositionReport`` and the wrapping copies the envelope,
+    /// so a payload added by this renderer has to survive it.
     @Test("the payload survives a strict call's disposition report")
     func payloadSurvivesStrictWrapping() throws {
         let renderer = AgentRenderer()
@@ -316,10 +298,8 @@ struct AgentRendererFallbackTests {
 
 enum BenchmarkCorpus {
 
-    /// Wave 1's frozen corpus and its recorded TOON, copied into this target's resources.
-    ///
-    /// The rows are read with ``OrderedJSONReader`` because the order of a row's keys IS the order of the
-    /// table's columns in TOON § 9.3; a reader that lost it would compare against a different table.
+    /// The benchmark corpus and its recorded TOON, copied into this target's resources.
+    /// Rows are read with ``OrderedJSONReader`` because key order is the column order of the table.
     static func rows(_ list: String) throws -> TOONValue {
         try OrderedJSONReader.read(try Data(contentsOf: url(list, "json")))
     }
@@ -337,11 +317,8 @@ enum BenchmarkCorpus {
 
 // MARK: - JSON data-model equality
 
-/// Compares by the JSON data model of TOON § 2 rather than by `==`.
-///
-/// One JSON number type meets two Swift cases, so a whole `Double` and the same `Int64` are the same value
-/// here, and `-0` is `0`. Key order is not compared: § 9.3 fixes the column order, and the round trip is
-/// asserted for content.
+/// Compares by the JSON data model rather than by `==`: a whole `Double` and the same `Int64` are equal, and `-0` is `0`.
+/// Key order is not compared; the column order is fixed and the round trip is asserted for content.
 func jsonModelEquals(_ lhs: TOONValue, _ rhs: TOONValue) -> Bool {
     switch (lhs, rhs) {
     case (.null, .null): true

@@ -27,14 +27,8 @@ struct ToonPackageFixture: Sendable, CustomTestStringConvertible {
 
 // MARK: - ToonPackageFixtures
 
-/// Loads the conformance corpus FROM THE RESOLVED DEPENDENCY, never from a copy.
-///
-/// The spec requires the fixtures to be the package's own — `Tests/ToonFormatTests/Fixtures`, taken from
-/// `toon-format/spec` v4.1.1 and pinned by its `PROVENANCE.json`. A copy in this repository would freeze at
-/// the day it was taken and would keep passing after the dependency moved, which is the failure the
-/// requirement exists to prevent. The corpus therefore comes out of the SwiftPM checkout, and the reader
-/// FAILS rather than skips when it cannot be found: a conformance suite that quietly runs zero cases is a
-/// false green.
+/// Loads the conformance corpus from the resolved dependency, never from a copy that would freeze and keep passing.
+/// The reader fails rather than skips when the corpus is missing: a suite that quietly runs zero cases is a false green.
 enum ToonPackageFixtures {
 
     /// Override for a layout the search below does not know.
@@ -46,9 +40,8 @@ enum ToonPackageFixtures {
 
     static let encode: Result<[ToonPackageFixture], Failure> = load()
 
-    /// The cases, for `@Test(arguments:)`, which cannot take a throwing collection. Empty when the corpus
-    /// failed to load — which `corpusLoads()` turns into a failure, since an empty argument list would
-    /// otherwise report success.
+    /// The cases, for `@Test(arguments:)`, which cannot take a throwing collection; empty when the corpus failed to load.
+    /// `corpusLoads()` turns that into a failure, since an empty argument list would report success.
     static var cases: [ToonPackageFixture] {
         switch encode {
         case .success(let cases): cases
@@ -79,12 +72,8 @@ enum ToonPackageFixtures {
 
     // MARK: Locating the checkout
 
-    /// Directories that may hold `Tests/ToonFormatTests/Fixtures`, most specific first.
-    ///
-    /// The search starts at the TEST BUNDLE and walks up, because the scratch directory is not always
-    /// `<repo>/.build`: a runner may pass `--scratch-path`, and the bundle always sits inside whichever one
-    /// built it, with SwiftPM's `checkouts` directory a few levels above. Counting components off the source
-    /// tree would answer for one layout only.
+    /// Directories that may hold `Tests/ToonFormatTests/Fixtures`, most specific first, walking up from the test bundle.
+    /// The bundle always sits inside the scratch directory that built it, which is not always `<repo>/.build`.
     private static func candidates() -> [URL] {
         var found: [URL] = []
         if let override = ProcessInfo.processInfo.environment[pathVariable], !override.isEmpty {

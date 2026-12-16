@@ -3,21 +3,8 @@ import ToonFormat
 
 // MARK: - OrderedJSONReader
 
-/// Reads JSON into a ``TOONValue`` and KEEPS THE ORDER OF THE KEYS.
-///
-/// Test support, and it has to exist: TOON § 2 makes the order of an object's keys part of the output, and
-/// neither of Foundation's readers can report it. `JSONSerialization` answers an `NSDictionary`;
-/// `JSONDecoder` leaves `KeyedDecodingContainer.allKeys` in an undefined order — measured on this toolchain,
-/// `{"zeta","alpha","mid","beta","a","Z"}` came back as `mid, Z, zeta, alpha, a, beta`. A fixture read
-/// through either would be encoded with its lines in the wrong order and the conformance run would fail for a
-/// reason that is not the renderer's.
-///
-/// The reader unescapes on its own and never calls into `ToonFormat`. Sharing a routine with the code under
-/// test is how a fault in both ends up agreeing, and a conformance oracle that agrees with its subject proves
-/// nothing.
-///
-/// The number grammar is JSON's, not Swift's: `Int64(_:)` and `Double(_:)` both accept more than JSON does
-/// (`007`, `+5`, `.5`, `1.`), and an oracle must not be looser than the format it reads.
+/// Reads JSON into a ``TOONValue`` and keeps the order of the keys, which neither of Foundation's readers can report.
+/// It unescapes on its own and never calls `ToonFormat`, so the oracle cannot agree with its subject by sharing a fault.
 enum OrderedJSONReader {
 
     struct ParseError: Error, CustomStringConvertible {
@@ -48,9 +35,7 @@ enum OrderedJSONReader {
 
     private struct Scanner {
 
-        /// Deepest nesting followed. The scanner recurses, so a file of nothing but open brackets would take
-        /// the test process down with a stack overflow; the limit turns that into an error. The fixtures nest
-        /// about five deep.
+        /// Deepest nesting followed; the limit turns a file of open brackets into an error instead of a stack overflow.
         static let depthLimit = 256
 
         let scalars: [Unicode.Scalar]
