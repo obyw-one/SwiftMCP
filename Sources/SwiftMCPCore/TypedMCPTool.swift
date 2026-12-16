@@ -1,3 +1,4 @@
+import struct CoreKit.DoctorFinding
 import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
@@ -19,28 +20,40 @@ public struct TypedToolReply<Output: Encodable & Sendable>: Sendable {
 
 /// A tool declared by its models: `Input` is what a call must decode into, `Output` what the tool answers.
 public protocol TypedMCPTool: MCPTool {
-    associatedtype Input: Decodable & Sendable
+    associatedtype Input: MCPToolInput
     associatedtype Output: Encodable & Sendable
-
-    /// What each argument is for, by name; merged into the derived schema as the property's `description`.
-    static var argumentDescriptions: [String: String] { get }
 
     func run(_ input: Input, context: MCPContext) async throws -> TypedToolReply<Output>
 }
 
 extension TypedMCPTool {
-    public static var argumentDescriptions: [String: String] { [:] }
-
     public static var inputSchema: JSONValue {
         let derived = ToolSchemaProbe.schema(for: Input.self)
         guard var object = derived.objectValue, var properties = object["properties"]?.objectValue else { return derived }
-        for (name, text) in argumentDescriptions {
-            guard var property = properties[name]?.objectValue else { continue }
-            property["description"] = .string(text)
-            properties[name] = .object(property)
+        for argument in Input.CodingKeys.allCases where !argument.help.isEmpty {
+            guard var property = properties[argument.rawValue]?.objectValue else { continue }
+            property["description"] = .string(argument.help)
+            properties[argument.rawValue] = .object(property)
         }
         object["properties"] = .object(properties)
         return .object(object)
+    }
+
+    /// Findings when the arguments declared by `Input.CodingKeys` and the properties the model decodes disagree, or an
+    /// argument has no help.
+    public func doctor() async throws -> [DoctorFinding] {
+        let declared = Set(Input.CodingKeys.allCases.map(\.rawValue))
+        let decoded = Set(Self.inputSchema["properties"]?.objectValue?.keys.map { $0 } ?? [])
+        var findings = declared.subtracting(decoded).sorted().map {
+            DoctorFinding(message: "\(Self.name): argument '\($0)' is declared but the input never decodes it", severity: .crit)
+        }
+        findings += decoded.subtracting(declared).sorted().map {
+            DoctorFinding(message: "\(Self.name): the input decodes '\($0)' but no argument declares it", severity: .crit)
+        }
+        findings += Input.CodingKeys.allCases.filter { $0.help.isEmpty }.map {
+            DoctorFinding(message: "\(Self.name): argument '\($0.rawValue)' has no help", severity: .warn)
+        }
+        return findings
     }
 
     public func handle(_ params: JSONValue?, context: MCPContext) async throws -> JSONValue {
@@ -54,10 +67,13 @@ extension TypedMCPTool {
             return refusal("the arguments do not decode into \(Input.self): \(error)")
         }
         let reply = try await run(input, context: context)
-        let output = try JSONCodec().decode(JSONValue.self, from: try JSONCodec().encode(reply.output))
-        var envelope = ToolResultBuilder.success(reply.summary, data: output).objectValue ?? [:]
-        envelope["structuredContent"] = output
-        return DispositionReport(disposition: .satisfied, tool: Self.name, ran: true).attached(to: .object(envelope))
+        let encoded = try JSONCodec().encode(reply.output)
+        let output = try JSONCodec().decode(JSONValue.self, from: encoded)
+        let text = [reply.summary, String(decoding: encoded, as: UTF8.self)].filter { !$0.isEmpty }.joined(separator: "\n")
+        var fields: [String: JSONValue] = ["content": .array([.object(["type": .string("text"), "text": .string(text)])])]
+        if case .object = output { fields["structuredContent"] = output }
+        let envelope = JSONValue.object(fields)
+        return DispositionReport(disposition: .satisfied, tool: Self.name, ran: true).attached(to: envelope)
     }
 
     private func refusal(_ reason: String) -> JSONValue {

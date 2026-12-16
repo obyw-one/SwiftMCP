@@ -15,7 +15,7 @@ private struct Window: Codable, Sendable {
     let to: Int?
 }
 
-private struct SearchInput: Codable, Sendable {
+private struct SearchInput: MCPToolInput {
     let query: String
     let limit: Int?
     let exact: Bool
@@ -25,6 +25,24 @@ private struct SearchInput: Codable, Sendable {
     let window: Window
     let labels: [String: Int]?
     let extra: JSONValue?
+
+    enum CodingKeys: String, CodingKey, MCPToolArgument {
+        case query, limit, exact, ratio, tags, mode, window, labels, extra
+
+        var help: String {
+            switch self {
+            case .query: "What to look for."
+            case .limit: ""
+            case .exact: "Whether to match exactly."
+            case .ratio: "How close a match must be."
+            case .tags: "Tags to match."
+            case .mode: "How careful to be."
+            case .window: "The range to look in."
+            case .labels: "Counts by label."
+            case .extra: "Anything else."
+            }
+        }
+    }
 }
 
 private struct SearchOutput: Codable, Sendable {
@@ -35,11 +53,56 @@ private struct SearchOutput: Codable, Sendable {
 private struct SearchTool: TypedMCPTool {
     static let name = "search"
     static let description = "Search."
-    static let argumentDescriptions = ["query": "What to look for."]
 
     func run(_ input: SearchInput, context _: MCPContext) async throws -> TypedToolReply<SearchOutput> {
         TypedToolReply(
             summary: "found \(input.tags.count)", output: SearchOutput(hits: input.tags, count: input.limit ?? 10))
+    }
+}
+
+private struct DriftInput: MCPToolInput {
+    let seen: String
+
+    enum CodingKeys: String, CodingKey, MCPToolArgument {
+        case seen, ghost
+
+        var help: String {
+            switch self {
+            case .seen: ""
+            case .ghost: "Declared, never decoded."
+            }
+        }
+    }
+
+    init(from decoder: any Decoder) throws {
+        seen = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .seen)
+    }
+}
+
+private struct DriftTool: TypedMCPTool {
+    static let name = "drift"
+    static let description = "Declares an argument it never decodes."
+
+    func run(_ input: DriftInput, context _: MCPContext) async throws -> TypedToolReply<SearchOutput> {
+        TypedToolReply(summary: "", output: SearchOutput(hits: [], count: 0))
+    }
+}
+
+private struct NothingTool: TypedMCPTool {
+    static let name = "nothing"
+    static let description = "Takes no argument."
+
+    func run(_ input: MCPNoInput, context _: MCPContext) async throws -> TypedToolReply<SearchOutput> {
+        TypedToolReply(summary: "ok", output: SearchOutput(hits: [], count: 0))
+    }
+}
+
+private struct ListTool: TypedMCPTool {
+    static let name = "list"
+    static let description = "Answers with a list."
+
+    func run(_ input: MCPNoInput, context _: MCPContext) async throws -> TypedToolReply<[String]> {
+        TypedToolReply(summary: "2 items", output: ["a", "b"])
     }
 }
 
@@ -60,7 +123,7 @@ struct TypedToolTests {
         #expect(properties["tags"]?["type"]?.stringValue == "array")
         #expect(properties["tags"]?["items"]?["type"]?.stringValue == "string")
         #expect(properties["labels"]?["additionalProperties"]?["type"]?.stringValue == "integer")
-        #expect(properties["extra"] == .object([:]), "an any-JSON field declares no type")
+        #expect(properties["extra"]?["type"] == nil, "an any-JSON field declares no type")
         let required = Set(schema["required"]?.arrayValue?.compactMap(\.stringValue) ?? [])
         #expect(required == ["query", "exact", "tags", "mode", "window"])
     }
@@ -102,6 +165,18 @@ struct TypedToolTests {
         #expect(reply["_meta"]?["mcp/disposition"]?["disposition"]?.stringValue == "satisfied")
     }
 
+    @Test("the text content is the summary and the output's compact form on one line, not the output pretty-printed")
+    func textIsCompact() async throws {
+        let reply = try await SearchTool().handle(valid, context: context)
+        let text = try #require(reply["content"]?.arrayValue?.first?["text"]?.stringValue)
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+
+        #expect(lines.count == 2, "a summary line and one line of compact JSON, no indentation")
+        #expect(lines.first == "found 2")
+        #expect(lines.last == #"{"count":10,"hits":["a","b"]}"#)
+        #expect(reply["structuredContent"]?["count"]?.intValue == 10)
+    }
+
     @Test("an unknown argument, a missing one and a wrong type are refused before the tool runs")
     func strictArguments() async throws {
         let window: JSONValue = .object(["from": .integer(1)])
@@ -135,5 +210,32 @@ struct TypedToolTests {
             let meta = try #require(reply["_meta"]?["mcp/disposition"], "\(label)")
             #expect(meta["disposition"]?.stringValue == "refused" && meta["ran"]?.boolValue == false, "\(label)")
         }
+    }
+
+    @Test("the doctor of a typed tool names an argument that is declared and never decoded, and one with no help")
+    func doctorFindings() async throws {
+        let findings = try await DriftTool().doctor()
+        #expect(findings.contains { $0.severity == .crit && $0.message.contains("'ghost'") })
+        #expect(findings.contains { $0.severity == .warn && $0.message.contains("'seen'") })
+        let searchFindings = try await SearchTool().doctor()
+        #expect(searchFindings.map(\.severity) == [.warn], "only the argument with no help is reported")
+        #expect(searchFindings.first?.message.contains("'limit'") == true)
+    }
+
+    @Test("a tool with no argument has a schema with no property and no finding")
+    func noInput() async throws {
+        #expect(NothingTool.inputSchema == .object(["type": .string("object"), "properties": .object([:])]))
+        #expect(try await NothingTool().doctor().isEmpty)
+        let reply = try await NothingTool().handle(.object([:]), context: context)
+        #expect(reply["isError"]?.boolValue == false)
+    }
+
+    @Test("an output that is not an object stays in the text alone, because structuredContent is an object")
+    func listOutputHasNoStructuredContent() async throws {
+        let reply = try await ListTool().handle(.object([:]), context: context)
+
+        #expect(reply["structuredContent"] == nil)
+        #expect(reply["content"]?.arrayValue?.first?["text"]?.stringValue == "2 items\n[\"a\",\"b\"]")
+        #expect(reply["isError"]?.boolValue != true)
     }
 }

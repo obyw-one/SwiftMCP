@@ -1,6 +1,7 @@
 import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
+import struct CoreKit.DoctorFinding
 import Logging
 
 // MARK: - MCPContext
@@ -57,6 +58,19 @@ public protocol MCPTool: Sendable {
     /// Handle a `tools/call` invocation. Params are the raw `arguments` value from the wire.
     /// Throw to emit a JSON-RPC error response (the server stays alive).
     func handle(_ params: JSONValue?, context: MCPContext) async throws -> JSONValue
+
+    /// What is wrong with the tool, as findings: an empty array means it passed. Throwing is recorded as a critical
+    /// finding, never dropped. Reports nothing by default.
+    func doctor() async throws -> [DoctorFinding]
+
+    /// Called once, after the server stopped answering, in the reverse order of registration, so a tool releases what it holds. Does nothing by default.
+    func teardown() async
+}
+
+extension MCPTool {
+    public func doctor() async throws -> [DoctorFinding] { [] }
+
+    public func teardown() async {}
 }
 
 // MARK: - MCPToolDefinition (type-erased registration entry)
@@ -68,6 +82,8 @@ public struct MCPToolEntry: Sendable {
     public let description: String
     public let inputSchema: JSONValue
     public let handler: @Sendable (JSONValue?, MCPContext) async throws -> JSONValue
+    public let doctor: @Sendable () async throws -> [DoctorFinding]
+    public let teardown: @Sendable () async -> Void
 
     public init(tool: some MCPTool) {
         let toolType = type(of: tool)
@@ -78,6 +94,8 @@ public struct MCPToolEntry: Sendable {
         self.handler = { params, ctx in
             try await tool.handle(params, context: ctx)
         }
+        self.doctor = { try await tool.doctor() }
+        self.teardown = { await tool.teardown() }
     }
 }
 
