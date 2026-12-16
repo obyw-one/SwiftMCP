@@ -156,6 +156,18 @@ struct TypedToolTests {
         #expect(reply["_meta"]?["mcp/disposition"]?["disposition"]?.stringValue == "satisfied")
     }
 
+    @Test("the text content is the summary and the output's compact form on one line, not the output pretty-printed")
+    func textIsCompact() async throws {
+        let reply = try await SearchTool().handle(valid, context: context)
+        let text = try #require(reply["content"]?.arrayValue?.first?["text"]?.stringValue)
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+
+        #expect(lines.count == 2, "a summary line and one line of compact JSON, no indentation")
+        #expect(lines.first == "found 2")
+        #expect(lines.last == #"{"count":10,"hits":["a","b"]}"#)
+        #expect(reply["structuredContent"]?["count"]?.intValue == 10)
+    }
+
     @Test("an unknown argument, a missing one and a wrong type are refused before the tool runs")
     func strictArguments() async throws {
         let window: JSONValue = .object(["from": .integer(1)])

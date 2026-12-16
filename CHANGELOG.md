@@ -14,6 +14,12 @@ is deleted. A tool with no argument uses `MCPNoInput`.
 - A typed tool's default `doctor()` reports an argument that `CodingKeys` declares and the input never decodes
   (critical), one the input decodes and `CodingKeys` does not declare (critical), and one with no help (warning).
 
+### Changed: a typed answer's text carries the output once, compact
+
+`TypedMCPTool` wrote the text content as the summary plus the output pretty-printed, and attached the same output as
+`structuredContent`: the payload twice, the text copy in its most token-expensive form. The text is now the summary and
+the output's compact form (`JSONCodec`, sorted keys, no indentation) on one line. `structuredContent` is unchanged.
+
 ### Added: `doctor()` and `teardown()` on `MCPTool`
 
 Both default to doing nothing. `doctor()` returns `[DoctorFinding]`, CoreKit's finding type (the one shikki-plugin-api's

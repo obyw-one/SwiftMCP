@@ -67,10 +67,14 @@ extension TypedMCPTool {
             return refusal("the arguments do not decode into \(Input.self): \(error)")
         }
         let reply = try await run(input, context: context)
-        let output = try JSONCodec().decode(JSONValue.self, from: try JSONCodec().encode(reply.output))
-        var envelope = ToolResultBuilder.success(reply.summary, data: output).objectValue ?? [:]
-        envelope["structuredContent"] = output
-        return DispositionReport(disposition: .satisfied, tool: Self.name, ran: true).attached(to: .object(envelope))
+        let encoded = try JSONCodec().encode(reply.output)
+        let output = try JSONCodec().decode(JSONValue.self, from: encoded)
+        let text = [reply.summary, String(decoding: encoded, as: UTF8.self)].filter { !$0.isEmpty }.joined(separator: "\n")
+        let envelope: JSONValue = .object([
+            "content": .array([.object(["type": .string("text"), "text": .string(text)])]),
+            "structuredContent": output,
+        ])
+        return DispositionReport(disposition: .satisfied, tool: Self.name, ran: true).attached(to: envelope)
     }
 
     private func refusal(_ reason: String) -> JSONValue {
