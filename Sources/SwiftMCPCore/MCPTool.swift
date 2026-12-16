@@ -1,3 +1,4 @@
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 import Logging
@@ -91,7 +92,7 @@ public enum ToolResultBuilder: Sendable {
     public static func success(_ message: String, data: JSONValue? = nil) -> JSONValue {
         var text = message
         if let data = data {
-            let encoder = JSONEncoder.mcpPretty
+            let encoder = JSONCodec(flavour: .humanReadable)
             if let jsonData = try? encoder.encode(data),
                let jsonString = String(data: jsonData, encoding: .utf8) {
                 text += "\n\(jsonString)"

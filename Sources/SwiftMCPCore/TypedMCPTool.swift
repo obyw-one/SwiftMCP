@@ -1,3 +1,4 @@
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 
@@ -47,13 +48,13 @@ extension TypedMCPTool {
         guard problems.isEmpty else { return refusal(problems.joined(separator: "; ")) }
         let input: Input
         do {
-            let data = try JSONEncoder.mcp.encode(params ?? .object([:]))
-            input = try JSONDecoder.mcp.decode(Input.self, from: data)
+            let data = try JSONCodec().encode(params ?? .object([:]))
+            input = try JSONCodec().decode(Input.self, from: data)
         } catch {
             return refusal("the arguments do not decode into \(Input.self): \(error)")
         }
         let reply = try await run(input, context: context)
-        let output = try JSONDecoder.mcp.decode(JSONValue.self, from: try JSONEncoder.mcp.encode(reply.output))
+        let output = try JSONCodec().decode(JSONValue.self, from: try JSONCodec().encode(reply.output))
         var envelope = ToolResultBuilder.success(reply.summary, data: output).objectValue ?? [:]
         envelope["structuredContent"] = output
         return DispositionReport(disposition: .satisfied, tool: Self.name, ran: true).attached(to: .object(envelope))

@@ -8,10 +8,10 @@
 // nothing validated what was written and nothing could read one back. The three
 // properties below are exactly the ones a string cannot have.
 
+import struct CoreKit.JSONCodec
 import Foundation
 import SwiftMCPCore
 import Testing
-
 @testable import SwiftMCPConfig
 
 // MARK: - Fixtures
@@ -65,8 +65,8 @@ struct MCPClientConfigRoundTripTests {
             ),
         ])
 
-        let data = try MCPClientConfig.encoder.encode(config)
-        let decoded = try MCPClientConfig.decoder.decode(MCPClientConfig.self, from: data)
+        let data = try MCPClientConfig.codec.encode(config)
+        let decoded = try MCPClientConfig.codec.decode(MCPClientConfig.self, from: data)
 
         #expect(decoded == config)
     }
@@ -75,7 +75,7 @@ struct MCPClientConfigRoundTripTests {
     func encodedTextCarriesTheServersKeyAndAnUnescapedSlash() throws {
         let config = MCPClientConfig(servers: ["shikki-db": declaredServer()])
 
-        let text = try #require(String(data: try MCPClientConfig.encoder.encode(config), encoding: .utf8))
+        let text = try #require(String(data: try MCPClientConfig.codec.encode(config), encoding: .utf8))
 
         #expect(text.contains("\"\(MCPClientConfig.serversKey)\""))
         #expect(text.contains("/usr/local/bin/shikki-mcp"))  // swiftlint:disable:this hardcoded_path_construction
@@ -88,7 +88,7 @@ struct MCPClientConfigRoundTripTests {
     func anEntryCarriesNoNameKey() throws {
         let config = MCPClientConfig(servers: ["shikki-db": declaredServer()])
 
-        let text = try #require(String(data: try MCPClientConfig.encoder.encode(config), encoding: .utf8))
+        let text = try #require(String(data: try MCPClientConfig.codec.encode(config), encoding: .utf8))
 
         #expect(!text.contains("\"name\""))
         #expect(text.contains("\"shikki-db\""))
@@ -100,10 +100,10 @@ struct MCPClientConfigRoundTripTests {
         { "\(MCPClientConfig.serversKey)": { "odd": { "type": "websocket" } } }
         """
 
-        let decoded = try MCPClientConfig.decoder.decode(MCPClientConfig.self, from: Data(text.utf8))
-        let again = try MCPClientConfig.decoder.decode(
+        let decoded = try MCPClientConfig.codec.decode(MCPClientConfig.self, from: Data(text.utf8))
+        let again = try MCPClientConfig.codec.decode(
             MCPClientConfig.self,
-            from: try MCPClientConfig.encoder.encode(decoded)
+            from: try MCPClientConfig.codec.encode(decoded)
         )
 
         #expect(decoded.servers["odd"]?.transport == .other("websocket"))
@@ -194,7 +194,7 @@ struct MCPClientConfigReadOutcomeTests {
         }
         #expect(config.unmodelled["inputs"] != nil)
 
-        let text = try #require(String(data: try MCPClientConfig.encoder.encode(config), encoding: .utf8))
+        let text = try #require(String(data: try MCPClientConfig.codec.encode(config), encoding: .utf8))
         #expect(text.contains("\"inputs\""))
     }
 
@@ -215,7 +215,7 @@ struct MCPClientConfigReadOutcomeTests {
         }
         #expect(config.servers["shikki-db"]?.unmodelled["disabled"] == .bool(true))
 
-        let text = try #require(String(data: try MCPClientConfig.encoder.encode(config), encoding: .utf8))
+        let text = try #require(String(data: try MCPClientConfig.codec.encode(config), encoding: .utf8))
         #expect(text.contains("\"disabled\""))
     }
 }
