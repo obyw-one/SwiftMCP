@@ -26,6 +26,7 @@
 // every entry and change the file's shape, so ``Server`` is the WIRE model and
 // a consumer's own registry type converts into it.
 
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 import SwiftMCPCore
@@ -150,15 +151,8 @@ public struct MCPClientConfig: Equatable, Sendable {
 
     // MARK: - Codecs (BR-MCPK-03)
 
-    /// The writer. `withoutEscapingSlashes` is the one that matters: Foundation
-    /// escapes `/` as `\/` by default, so a command path written through a
-    /// plain encoder lands in the file as `\/usr\/local\/bin\/…` — valid JSON
-    /// that no longer greps as a path. `sortedKeys` is what makes a write
-    /// byte-idempotent.
-    public static var encoder: JSONEncoder { JSONEncoder.mcpConfig }
-
-    /// The reader.
-    public static var decoder: JSONDecoder { JSONDecoder.mcp }
+    /// The one codec for `.mcp.json`: sorted keys and unescaped slashes, so a write is byte-idempotent and a path greps.
+    public static var codec: JSONCodec { JSONCodec(flavour: .pretty) }
 
     // MARK: - Stored
 
@@ -295,7 +289,7 @@ public struct MCPClientConfigFile: Sendable {
 
         let root: JSONValue
         do {
-            root = try JSONDecoder.mcp.decode(JSONValue.self, from: data)
+            root = try JSONCodec().decode(JSONValue.self, from: data)
         } catch {
             return .unreadable(detail: String(describing: error))
         }
@@ -304,7 +298,7 @@ public struct MCPClientConfigFile: Sendable {
         }
 
         do {
-            return .parsed(try MCPClientConfig.decoder.decode(MCPClientConfig.self, from: data))
+            return .parsed(try MCPClientConfig.codec.decode(MCPClientConfig.self, from: data))
         } catch {
             return .unreadable(detail: String(describing: error))
         }
@@ -312,7 +306,7 @@ public struct MCPClientConfigFile: Sendable {
 
     /// Write `config` to `url`, atomically and deterministically.
     public func write(_ config: MCPClientConfig, to url: URL) throws {
-        try MCPClientConfig.encoder.encode(config).write(to: url, options: .atomic)
+        try MCPClientConfig.codec.encode(config).write(to: url, options: .atomic)
     }
 
     /// Add or replace `servers` in the document at `url` and write it back.

@@ -1,3 +1,4 @@
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 import SwiftMCPCore
@@ -41,7 +42,7 @@ public enum MCPTestHarness {
         guard let responseData = responseStr.data(using: .utf8) else {
             throw MCPTestError.invalidUTF8Response
         }
-        let response = try JSONDecoder.mcp.decode(JSONRPCResponse.self, from: responseData)
+        let response = try JSONCodec().decode(JSONRPCResponse.self, from: responseData)
         guard response.error == nil else {
             throw MCPTestError.serverError(response.error!)
         }
@@ -72,7 +73,7 @@ public enum MCPTestHarness {
         requestId: Int = 1
     ) async throws -> JSONValue {
         let argsJSON: String
-        let encoder = JSONEncoder.mcp
+        let encoder = JSONCodec()
         let argsValue = JSONValue.object(arguments)
         guard let argsData = try? encoder.encode(argsValue),
               let argsStr = String(data: argsData, encoding: .utf8)
@@ -90,7 +91,7 @@ public enum MCPTestHarness {
         guard let responseData = responseStr.data(using: .utf8) else {
             throw MCPTestError.invalidUTF8Response
         }
-        let response = try JSONDecoder.mcp.decode(JSONRPCResponse.self, from: responseData)
+        let response = try JSONCodec().decode(JSONRPCResponse.self, from: responseData)
         if let err = response.error {
             throw MCPTestError.serverError(err)
         }

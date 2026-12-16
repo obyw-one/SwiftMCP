@@ -1,3 +1,4 @@
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 import Logging
@@ -405,7 +406,7 @@ public actor MCPServer {
         // Wave B robustness: malformed JSON → log to stderr, continue loop (no exit)
         let request: JSONRPCRequest
         do {
-            request = try JSONDecoder.mcp.decode(JSONRPCRequest.self, from: data)
+            request = try JSONCodec().decode(JSONRPCRequest.self, from: data)
         } catch {
             logger.error("[req-\(reqNum)] Parse error: \(error.localizedDescription)")
             return encodeResponse(JSONRPCResponse(
@@ -595,7 +596,7 @@ public actor MCPServer {
     // MARK: - Encoding
 
     private func encodeResponse(_ response: JSONRPCResponse) -> String {
-        let encoder = JSONEncoder.mcp
+        let encoder = JSONCodec()
         guard let data = try? encoder.encode(response),
               let str = String(data: data, encoding: .utf8)
         else {

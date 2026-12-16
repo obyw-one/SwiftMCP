@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### BREAKING: one codec, CoreKit's
+
+**BREAKING.** `JSONEncoder.mcp`, `JSONEncoder.mcpPretty`, `JSONEncoder.mcpConfig` and `JSONDecoder.mcp` are deleted, with
+the file that declared them. Every encode and decode in the SDK goes through CoreKit's `JSONCodec`. No typealias and no
+shim: no consumer in the fleet used these extensions (ShikkiMCP, shikki-chat-mcp, AIKit and shikki: zero uses).
+
+- `JSONEncoder.mcp` and `JSONDecoder.mcp` become `JSONCodec()` (the `standard` flavour), `mcpPretty` becomes
+  `JSONCodec(flavour: .humanReadable)`, and `mcpConfig` becomes `JSONCodec(flavour: .pretty)`.
+- `MCPClientConfig.encoder` and `MCPClientConfig.decoder` become one `MCPClientConfig.codec`. ShikkiMCP's contract test
+  is the one fleet consumer of the old pair (two lines); it moves to `codec.encode` and `codec.decode` when it bumps.
+- No wire type carries a `Date`, so the fleet codec's ISO 8601 dates change no byte on the wire.
+- A source ratchet, `JSONSingleSourceRatchetTests`, fails when a source declares its own JSON value enum or extends
+  `JSONEncoder` or `JSONDecoder` with a configuration of its own.
+- CoreKit floor is now 0.21.0, the release that has the `humanReadable` flavour.
+
 ### Added: `SwiftMCPOutput`, the AI/MCP renderer, and `structuredContent`
 
 `SwiftMCPOutput` is a new library beside `SwiftMCPServer`. Its `AgentRenderer` conforms to
