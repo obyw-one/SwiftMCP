@@ -35,6 +35,7 @@ private struct SearchOutput: Codable, Sendable {
 private struct SearchTool: TypedMCPTool {
     static let name = "search"
     static let description = "Search."
+    static let argumentDescriptions = ["query": "What to look for."]
 
     func run(_ input: SearchInput, context _: MCPContext) async throws -> TypedToolReply<SearchOutput> {
         TypedToolReply(
@@ -62,6 +63,12 @@ struct TypedToolTests {
         #expect(properties["extra"] == .object([:]), "an any-JSON field declares no type")
         let required = Set(schema["required"]?.arrayValue?.compactMap(\.stringValue) ?? [])
         #expect(required == ["query", "exact", "tags", "mode", "window"])
+    }
+
+    @Test("a described argument carries its description in the derived schema, and an undescribed one stays bare")
+    func descriptions() {
+        #expect(schema["properties"]?["query"]?["description"]?.stringValue == "What to look for.")
+        #expect(schema["properties"]?["limit"]?["description"] == nil)
     }
 
     @Test("an enum lists its cases, and a nested model carries its own required fields")

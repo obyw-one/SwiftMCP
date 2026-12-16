@@ -25,11 +25,26 @@ public protocol TypedMCPTool: MCPTool {
     associatedtype Input: Decodable & Sendable
     associatedtype Output: Encodable & Sendable
 
+    /// What each argument is for, by name; merged into the derived schema as the property's `description`.
+    static var argumentDescriptions: [String: String] { get }
+
     func run(_ input: Input, context: MCPContext) async throws -> TypedToolReply<Output>
 }
 
 extension TypedMCPTool {
-    public static var inputSchema: JSONValue { ToolSchemaProbe.schema(for: Input.self) }
+    public static var argumentDescriptions: [String: String] { [:] }
+
+    public static var inputSchema: JSONValue {
+        let derived = ToolSchemaProbe.schema(for: Input.self)
+        guard var object = derived.objectValue, var properties = object["properties"]?.objectValue else { return derived }
+        for (name, text) in argumentDescriptions {
+            guard var property = properties[name]?.objectValue else { continue }
+            property["description"] = .string(text)
+            properties[name] = .object(property)
+        }
+        object["properties"] = .object(properties)
+        return .object(object)
+    }
 
     public func handle(_ params: JSONValue?, context: MCPContext) async throws -> JSONValue {
         let problems = ToolArgumentCheck.problems(arguments: params, schema: Self.inputSchema)
