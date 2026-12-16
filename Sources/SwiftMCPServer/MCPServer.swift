@@ -38,6 +38,7 @@ public actor MCPServer {
     private let protocolVersion: String
     private let instructions: String?
     private let callPolicy: ToolCallPolicy
+    private let outputRenderer: any MCPOutputRendering
 
     // MARK: - State
 
@@ -52,6 +53,8 @@ public actor MCPServer {
     /// - Parameters:
     ///   - instructions: sent on `initialize`; a client shows it to its model
     ///     next to the tool names.
+    ///   - outputRenderer: how a typed tool's answer is written as text, unless the tool chooses its own;
+    ///     the default is the summary and the output as compact JSON.
     ///   - callPolicy: `.strict` refuses unknown or invalid arguments and
     ///     reports how every call ended.
     public init(
@@ -59,13 +62,15 @@ public actor MCPServer {
         version: String,
         protocolVersion: String = "2024-11-05",
         instructions: String? = nil,
-        callPolicy: ToolCallPolicy = .passthrough
+        callPolicy: ToolCallPolicy = .passthrough,
+        outputRenderer: any MCPOutputRendering = CompactJSONOutput()
     ) {
         self.serverName = name
         self.serverVersion = version
         self.protocolVersion = protocolVersion
         self.instructions = instructions
         self.callPolicy = callPolicy
+        self.outputRenderer = outputRenderer
         self.logger = Logger(label: "swiftmcp.\(name)")
     }
 
@@ -557,7 +562,8 @@ public actor MCPServer {
         let context = MCPContext(
             logger: logger,
             requestNumber: requestCount,
-            requestId: request.id
+            requestId: request.id,
+            outputRenderer: outputRenderer
         )
 
         if callPolicy == .strict {

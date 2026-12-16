@@ -15,11 +15,17 @@ public struct MCPContext: Sendable {
     public let requestNumber: Int
     /// The raw request ID for correlation.
     public let requestId: JSONRPCId?
+    /// How a typed tool's answer is written as text, unless the tool chooses its own.
+    public let outputRenderer: any MCPOutputRendering
 
-    public init(logger: Logger, requestNumber: Int, requestId: JSONRPCId?) {
+    public init(
+        logger: Logger, requestNumber: Int, requestId: JSONRPCId?,
+        outputRenderer: any MCPOutputRendering = CompactJSONOutput()
+    ) {
         self.logger = logger
         self.requestNumber = requestNumber
         self.requestId = requestId
+        self.outputRenderer = outputRenderer
     }
 }
 

@@ -23,10 +23,15 @@ public protocol TypedMCPTool: MCPTool {
     associatedtype Input: MCPToolInput
     associatedtype Output: Encodable & Sendable
 
+    /// How this tool's answer is written as text; `nil`, the default, takes the server's.
+    static var outputRenderer: (any MCPOutputRendering)? { get }
+
     func run(_ input: Input, context: MCPContext) async throws -> TypedToolReply<Output>
 }
 
 extension TypedMCPTool {
+    public static var outputRenderer: (any MCPOutputRendering)? { nil }
+
     public static var inputSchema: JSONValue {
         let derived = ToolSchemaProbe.schema(for: Input.self)
         guard var object = derived.objectValue, var properties = object["properties"]?.objectValue else { return derived }
@@ -69,7 +74,13 @@ extension TypedMCPTool {
         let reply = try await run(input, context: context)
         let encoded = try JSONCodec().encode(reply.output)
         let output = try JSONCodec().decode(JSONValue.self, from: encoded)
-        let text = [reply.summary, String(decoding: encoded, as: UTF8.self)].filter { !$0.isEmpty }.joined(separator: "\n")
+        let text: String
+        do {
+            text = try (Self.outputRenderer ?? context.outputRenderer).text(summary: reply.summary, output: output)
+        } catch {
+            context.logger.warning("\(Self.name): the output renderer failed (\(error)); the text is compact JSON")
+            text = try CompactJSONOutput().text(summary: reply.summary, output: output)
+        }
         var fields: [String: JSONValue] = ["content": .array([.object(["type": .string("text"), "text": .string(text)])])]
         if case .object = output { fields["structuredContent"] = output }
         let envelope = JSONValue.object(fields)

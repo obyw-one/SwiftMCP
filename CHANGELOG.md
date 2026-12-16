@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased (next release 0.11.0): typed arguments and tool lifecycle
+## Unreleased (next release 0.12.0): the text of a typed answer is a renderer's
+
+**Additive.** A typed tool's answer text is written by an `MCPOutputRendering`, chosen per server
+(`MCPServer(outputRenderer:)`) or per tool (`TypedMCPTool.outputRenderer`). `structuredContent` stays the Codable payload.
+
+- `CompactJSONOutput` (the default: the summary and the output on one line) and `SummaryOnlyOutput` (the summary alone,
+  for a client known to read `structuredContent`) are in `SwiftMCPCore`.
+- `ToonOutput` (`SwiftMCPOutput`) writes the output as TOON through `AgentRenderer`'s one call into toon-swift: a list of
+  uniform objects becomes a table with its columns named once.
+- A renderer that throws falls back to compact JSON and logs a warning; the call is not lost.
+
+## 0.11.0 (unreleased): typed arguments and tool lifecycle
 
 **BREAKING for `TypedMCPTool` only**, a type released in 0.9.0 and used by no published consumer yet. Everything else is additive.
 
