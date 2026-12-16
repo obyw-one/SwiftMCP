@@ -1,0 +1,31 @@
+[30]{id,title,scope,status,priority,revision}:
+  "315e8467","Autonomous umbrella [obyw-one] — 2026-12-15 15:06:37 +0000",obyw-one,in_progress,p2,1
+  f16db713,"QoS, part 2: priority inheritance, a critical reserve, fleet routing",shikki,draft,p2,2
+  f0d6dd4e,"Autonomous umbrella [obyw-one] — 2026-12-15 14:35:57 +0000",obyw-one,in_progress,p2,1
+  d4873f46,"Model ids live in data, not in AIKit",AIKit,validated,p2,1
+  f79e94e9,One contract per intelligence capability,shikki-plugin-api,validated,p2,6
+  52a1b24a,One contract per intelligence capability,shikki,validated,p2,5
+  491fa887,One contract per intelligence capability,shikki,validated,p2,4
+  b054376e,One output contract for every plugin,shikki-plugin-api,validated,p2,7
+  2f88a638,One contract per intelligence capability,shikki,draft,p2,3
+  4bd74ca7,"Autonomous umbrella [obyw-one] — 2026-12-15 13:42:24 +0000",obyw-one,in_progress,p2,1
+  1807c233,"Autonomous umbrella [obyw-one] — 2026-12-15 09:59:27 +0000",obyw-one,in_progress,p2,1
+  5104c343,"Autonomous umbrella [obyw-one] — 2026-12-15 05:21:40 +0000",obyw-one,in_progress,p2,1
+  5b2d2b7c,"Autonomous umbrella [obyw-one] — 2026-12-15 02:59:16 +0000",obyw-one,in_progress,p2,1
+  1c21fb57,"Autonomous umbrella [obyw-one] — 2026-12-15 02:48:25 +0000",obyw-one,in_progress,p2,1
+  b6cc7369,"Autonomous umbrella [personal] — 2026-12-15 02:25:11 +0000",personal,in_progress,p2,1
+  3f24bbd4,Spec Persist Typed Write Fixture,shikki,draft,p2,1
+  "56580675","One Path SSoT, fleet-wide",shikki,draft,p1,6
+  cd556376,"One Path SSoT, fleet-wide",shikki,draft,p1,5
+  a0eaa085,"One Path SSoT, fleet-wide",shikki,draft,p1,4
+  48eb8314,APH fitter and back-office tool,configurator-aph,draft,p0,22
+  bc489c4d,APH fitter and back-office tool,configurator-aph,draft,p0,21
+  281ce115,"§0 — What changed since revision 1, and what this is",configurator-aph,draft,p1,4
+  3eeb1d9a,@db holds the whole spec,ShikkiMCP,validated,p0,4
+  142e1d64,@db holds the whole spec,ShikkiMCP,draft,p0,3
+  f2e06fbc,@db holds the whole spec,ShikkiMCP,draft,p0,3
+  "42674962",Business rules and the test plan are typed @db rows,ShikkiMCP,draft,p0,2
+  f40f1a5a,Business rules and the test plan are typed @db rows,ShikkiMCP,draft,p0,1
+  0ac2e4a1,"Vault rehearsal: one prompt, and a failure that names its step",shi-secrets,draft,p2,2
+  268b2bd8,Mascot animation system,"shi-design / KatagamiAnimator / mascots (C-tech TV, shikki blue flame)",validated,p2,9
+  0159aa05,Mascot animation system,"shi-design / KatagamiAnimator / mascots (C-tech TV, shikki blue flame)",validated,p2,8

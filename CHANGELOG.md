@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Added: `SwiftMCPOutput`, the AI/MCP renderer, and `structuredContent`
+
+`SwiftMCPOutput` is a new library beside `SwiftMCPServer`. Its `AgentRenderer` conforms to
+shikki-plugin-api's `OutputRenderer` and writes an `OutputDocument` as TOON text beside a
+`structuredContent` payload, so a plugin emits ONE typed answer and the host picks the renderer.
+
+TOON is wave 1's measured verdict (spec 89ecd4a1: equal task success to JSON, 19% fewer payload tokens,
+lossless on every list of the corpus). The text comes from the official `toon-format/toon-swift` package
+(`from: "0.5.2"`) — **no TOON encoder or decoder is written here**. Conformance is proven against that
+package's own fixture corpus, read from the resolved checkout rather than from a copy: all 179 encode cases
+of toon-format/spec v4.1.1 go through `AgentRenderer.encode`, and wave 1's four recorded lists come out
+byte-identical (plans 2569, backlog 4241, specs 4316, mixed 3819 bytes).
+
+A lone list renders as the bare root table (`[30]{id,title,…}:`); a document with a page, a message, a
+titled section or a second list renders as an object with `items` and `page`, the page envelope the output
+contract already specifies.
+
+`ToolResultBuilder.success(_:structuredContent:)` and `.error(_:structuredContent:)` (in `SwiftMCPServer`)
+build a `tools/call` result that carries both the text block and the machine-readable value, and
+`JSONValue.structuredContent` reads it back through the same key. The payload survives a strict call's
+`DispositionReport`.
+
+SwiftMCP now depends on shikki-plugin-api from 0.27.0 and toon-swift from 0.5.2.
+
 ## 0.9.0 (2026-12-16): typed tools
 
 **Additive**: nothing public was removed or changed, which is why this is a minor.

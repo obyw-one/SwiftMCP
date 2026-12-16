@@ -1,0 +1,31 @@
+[30]{id,title,priority,status,source}:
+  d65bd6d7,"SuperChallengeP0 kagami scope times out at base: 0 tests pass, 6-14 s","1",raw,agent
+  b5bcf05d,Set up the second NUC to run shikki (fleet node for QoS W4 routing),"2",raw,conversation
+  77fad47c,"QoS part 2: priority inheritance on shared slots, a critical reserve never lent to batch, routing by node capability over NATS (spec 4f1c2a7e)","1",ready,conversation
+  2d8ce625,"Two LaunchAgents both run shi daemon (io.shikki.kernel on shi-dev, io.shikki.daemon on shi); the loser crash-loops","1",ready,agent
+  32d0dd93,"shikki-io-emit: the private shi-design resolve fails anonymously (it always did); first consumer of the per-run token spec 57d18b75","1",ready,agent
+  c17cd371,"CORRECTION: `hanko get` after `set` is not a bug — default get returns an EPHEMERAL TOKEN (a UUID); --value returns the plaintext","50",killed,agent
+  8a2cbcde,"shi-secrets broker: startup blocks on the Touch ID Keychain read, so the socket never binds until a finger touches the sensor","1",raw,agent
+  3f11469c,"ShellKit: TimedShellExecutorStdinTests \"reads stdin to EOF returns at once\" fails intermittently on Linux: the child's exit is noticed ~5 s late (5.05 to 5.42 s)","20",raw,agent
+  b409a193,"shi-qa: the KagamiRunnerTests target does not compile on Linux (ConcurrentDrainTests uses sqlite3 symbols that are not imported there)","25",raw,agent
+  "33e51785","AIKit: develop's linux-test and macos-build are both red (dash `set -o pipefail`; read-only `/kagami` clone)","25",raw,agent
+  eda0fde1,"ShellKit: TimedShellExecutorStdinTests \"reads stdin to EOF returns at once\" fails intermittently on Linux at the deadline (5.05 to 5.42 s)","20",raw,agent
+  f6bf13c7,"shi-secrets: main's fleet-lint is red with 159 standing findings, the repo is not wired to the fleet lint","30",raw,agent
+  3edd69fd,"shikki-plugin-api: develop's fleet-lint is red with 11 standing findings (hardcoded NATS subjects in NATSPluginTransportTests)","30",raw,agent
+  74424d43,"A crash-looping secrets broker must not cost every caller 10 s: fast-fail with a typed 'broker unavailable' after the first failed auto-start","20",ready,agent
+  fb291807,"AIKit: migrate signed provider config in (never into shikki; keep AIKit's surface small)","50",raw,agent
+  5acadb8d,"AIKit: migrate provider trust levels and workspace trust policy in (never into shikki; keep AIKit's surface small)","50",raw,agent
+  98b03071,"AIKit: migrate the provider circuit breaker in (never into shikki; keep AIKit's surface small)","50",raw,agent
+  97db5775,"ShikkiMCP: a generic read tool for agent_events (by event_type and payload key), so pickup_complete rows are retrievable without psql","30",raw,agent
+  53051d38,"Two Woodpecker pipelines on one agent share ~/.kagami/history.db: a green e2e exits 2 on lock_contention (shi-secrets 63/64)","1",raw,agent
+  ba02f17a,"P1: shikki callers of shi_get_plans must pass detail:\"full\" BEFORE installing a shikki-mcp with ShikkiMCP#67 (list paging)","10",raw,conversation
+  d88a09df,"P1: shikki sends undeclared arguments to shikki-mcp (~27 call sites) — fix BEFORE installing a shikki-mcp that refuses unknown arguments","10",raw,conversation
+  6a3fe019,"shi-design ds-tokens pipeline is red at base: ds-emit validate says \"kintsugi: missing palette.tokens.json\"","30",raw,agent
+  31cdac2c,"Lazy MCP tool loading: sessions see 3 meta-tools (search, describe, call), schemas load on demand","30",raw,conversation
+  31b7120c,"shi-design mascot: no menu bar surface","40",raw,agent
+  a64edcdd,"Mascot editor on native (macOS/iOS) and terminal: only the web page exists","30",raw,agent
+  f8dcab8e,"flsh import: whisper repetition loop at the end of a recording is kept as transcript","30",raw,conversation
+  0dec1a45,"AI layer on AIKit: one provider resolver per stage + no-direct-client ratchet (spec 8badc87f, closed #1882)","30",raw,agent
+  0d734278,"shikki consumes kagami and moto as shipped: spec 3c2a9e4e W2/W4/W5 (re-scope of closed #1839)","40",raw,agent
+  be58fe72,"Config: the config file and the connection each have one owner (re-scope of closed #1783)","35",raw,agent
+  96a81032,"Wave lifecycle spec 33bb7fa0: audit what #1763/#1820 carried that develop still lacks","30",raw,agent
