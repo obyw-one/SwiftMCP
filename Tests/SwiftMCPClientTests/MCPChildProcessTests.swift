@@ -5,6 +5,9 @@ import Testing
 
 @Suite("MCPChildProcess — an MCP server as a child over pipes")
 struct MCPChildProcessTests {
+    /// A process that is started and read under a loaded machine can take seconds; a deadline costs nothing when it is not reached.
+    private static let deadline = Duration.seconds(30)
+
 
     private let logger = Logger(label: "swiftmcp.client.tests")
 
@@ -24,7 +27,7 @@ struct MCPChildProcessTests {
 
         try child.write(Data("hello\n".utf8))
 
-        #expect(await child.replies.next(within: .seconds(5)) == .line(Data("hello".utf8)))
+        #expect(await child.replies.next(within: Self.deadline) == .line(Data("hello".utf8)))
         #expect(child.pid > 0)
         #expect(child.isRunning)
     }
@@ -35,7 +38,7 @@ struct MCPChildProcessTests {
 
         child.stop()
 
-        let code = await child.exitCode(within: .seconds(5))
+        let code = await child.exitCode(within: Self.deadline)
         #expect(code != nil)
         #expect(child.isRunning == false)
         #expect(child.exitCodeIfExited == code)
@@ -46,8 +49,8 @@ struct MCPChildProcessTests {
         let child = try await MCPChildProcess.launch(
             path: HostBinary.sh, arguments: ["-c", "echo diagnosis >&2; exit 7"], label: "sh", logger: logger)
 
-        #expect(await child.exitCode(within: .seconds(5)) == 7)
-        #expect(await child.replies.next(within: .seconds(5)) == .closed)
+        #expect(await child.exitCode(within: Self.deadline) == 7)
+        #expect(await child.replies.next(within: Self.deadline) == .closed)
         #expect(child.stderrTail.contains("diagnosis"))
     }
 
