@@ -1,0 +1,166 @@
+[
+  {
+    "kind": "decision",
+    "question": "[spec 89ecd4a1] triage of held wave 1 in work, run 01a27a3d-deff-7000-",
+    "decision_type": null
+  },
+  {
+    "kind": "plan",
+    "scope": "obyw-one",
+    "title": "Autonomous umbrella [obyw-one] — 2026-12-15 15:06:37 +0000",
+    "status": "in_progress",
+    "revision": 1
+  },
+  {
+    "kind": "backlog_item",
+    "title": "SuperChallengeP0 kagami scope times out at base: 0 tests pass, 6-14 s",
+    "source": "agent",
+    "status": "raw",
+    "priority": "1"
+  },
+  {
+    "kind": "backlog_item",
+    "title": "ShikkiMCP: declare optional worktree_path on shi_spec_claim_wave (snake_case) and store it on spec_wave, so a wave's worktree is provenance again",
+    "source": "agent",
+    "status": null,
+    "priority": "2"
+  },
+  {
+    "kind": "backlog_item",
+    "title": "Set up the second NUC to run shikki (fleet node for QoS W4 routing)",
+    "source": "conversation",
+    "status": "raw",
+    "priority": "2"
+  },
+  {
+    "kind": "plan",
+    "scope": "shikki",
+    "title": "QoS, part 2: priority inheritance, a critical reserve, fleet routing",
+    "status": "draft",
+    "revision": 2
+  },
+  {
+    "kind": "backlog_item",
+    "title": "QoS part 2: priority inheritance on shared slots, a critical reserve never lent to batch, routing by node capability over NATS (spec 4f1c2a7e)",
+    "source": "conversation",
+    "status": "ready",
+    "priority": "1"
+  },
+  {
+    "kind": "plan",
+    "scope": "obyw-one",
+    "title": "Autonomous umbrella [obyw-one] — 2026-12-15 14:35:57 +0000",
+    "status": "in_progress",
+    "revision": 1
+  },
+  {
+    "kind": "plan",
+    "scope": "AIKit",
+    "title": "Model ids live in data, not in AIKit",
+    "status": "validated",
+    "revision": 1
+  },
+  {
+    "kind": "plan",
+    "scope": "shikki-plugin-api",
+    "title": "One contract per intelligence capability",
+    "status": "validated",
+    "revision": 6
+  },
+  {
+    "kind": "backlog_item",
+    "title": "shi flow start --spec-id: the daemon routes every per-scope dispatch to the spec's PRIMARY scope, so any non-primary wave is REFUSED",
+    "source": "agent",
+    "status": null,
+    "priority": "1"
+  },
+  {
+    "kind": "plan",
+    "scope": "shikki",
+    "title": "One contract per intelligence capability",
+    "status": "validated",
+    "revision": 5
+  },
+  {
+    "kind": "plan",
+    "scope": "shikki",
+    "title": "One contract per intelligence capability",
+    "status": "validated",
+    "revision": 4
+  },
+  {
+    "kind": "plan",
+    "scope": "shikki-plugin-api",
+    "title": "One output contract for every plugin",
+    "status": "validated",
+    "revision": 7
+  },
+  {
+    "kind": "plan",
+    "scope": "shikki",
+    "title": "One contract per intelligence capability",
+    "status": "draft",
+    "revision": 3
+  },
+  {
+    "kind": "plan",
+    "scope": "obyw-one",
+    "title": "Autonomous umbrella [obyw-one] — 2026-12-15 13:42:24 +0000",
+    "status": "in_progress",
+    "revision": 1
+  },
+  {
+    "kind": "plan",
+    "scope": "obyw-one",
+    "title": "Autonomous umbrella [obyw-one] — 2026-12-15 09:59:27 +0000",
+    "status": "in_progress",
+    "revision": 1
+  },
+  {
+    "kind": "backlog_item",
+    "title": "shi 0.3.1 (6290a1670): every typed MCP write from the CLI fails 'cannot encode arguments … not JSON-representable' (spec persist, flow start --spec-id)",
+    "source": "agent",
+    "status": null,
+    "priority": "1"
+  },
+  {
+    "kind": "plan",
+    "scope": "obyw-one",
+    "title": "Autonomous umbrella [obyw-one] — 2026-12-15 05:21:40 +0000",
+    "status": "in_progress",
+    "revision": 1
+  },
+  {
+    "kind": "decision",
+    "question": "Is spec 545e8f1c (moto cache published on an orphan branch) finished, ",
+    "decision_type": null
+  },
+  {
+    "kind": "plan",
+    "scope": "obyw-one",
+    "title": "Autonomous umbrella [obyw-one] — 2026-12-15 02:59:16 +0000",
+    "status": "in_progress",
+    "revision": 1
+  },
+  {
+    "kind": "plan",
+    "scope": "obyw-one",
+    "title": "Autonomous umbrella [obyw-one] — 2026-12-15 02:48:25 +0000",
+    "status": "in_progress",
+    "revision": 1
+  },
+  {
+    "kind": "backlog_item",
+    "title": "Two LaunchAgents both run shi daemon (io.shikki.kernel on shi-dev, io.shikki.daemon on shi); the loser crash-loops",
+    "source": "agent",
+    "status": "ready",
+    "priority": "1"
+  },
+  {
+    "kind": "plan",
+    "scope": "personal",
+    "title": "Autonomous umbrella [personal] — 2026-12-15 02:25:11 +0000",
+    "status": "in_progress",
+    "revision": 1
+  }
+]

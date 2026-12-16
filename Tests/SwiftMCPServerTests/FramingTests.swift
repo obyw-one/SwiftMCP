@@ -1,3 +1,4 @@
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 import SwiftMCPTesting
@@ -124,7 +125,7 @@ struct FramingTests {
         if let responses = responses {
             for response in responses {
                 let data = Data(response.utf8)
-                #expect((try? JSONDecoder.mcp.decode(JSONValue.self, from: data)) != nil, "Each response should be valid JSON")
+                #expect((try? JSONCodec().decode(JSONValue.self, from: data)) != nil, "Each response should be valid JSON")
             }
         }
 

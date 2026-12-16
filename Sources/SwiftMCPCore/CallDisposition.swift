@@ -1,3 +1,4 @@
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 
@@ -61,7 +62,7 @@ public struct DispositionReport: Codable, Sendable, Equatable {
   }
 
   private var line: String {
-    guard let data = try? JSONEncoder.mcp.encode(wire),
+    guard let data = try? JSONCodec().encode(wire),
       let text = String(bytes: data, encoding: .utf8)
     else { return "{\"disposition\":\"\(disposition.rawValue)\"}" }
     return text

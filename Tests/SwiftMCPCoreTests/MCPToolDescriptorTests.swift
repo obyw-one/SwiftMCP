@@ -1,7 +1,7 @@
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 import Testing
-
 @testable import SwiftMCPCore
 
 // MARK: - Fixtures
@@ -91,8 +91,8 @@ struct MCPToolDescriptorTests {
     @Test("Round-trips through Codable")
     func codableRoundTrip() throws {
         let original = MCPToolDescriptor(EchoTool.self)
-        let data = try JSONEncoder.mcp.encode(original)
-        let decoded = try JSONDecoder.mcp.decode(MCPToolDescriptor.self, from: data)
+        let data = try JSONCodec().encode(original)
+        let decoded = try JSONCodec().decode(MCPToolDescriptor.self, from: data)
 
         #expect(decoded == original)
     }

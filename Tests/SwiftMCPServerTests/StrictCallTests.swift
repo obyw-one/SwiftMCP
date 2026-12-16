@@ -1,8 +1,8 @@
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 import SwiftMCPCore
 import Testing
-
 @testable import SwiftMCPServer
 
 private struct Outcome: MCPTool {
@@ -40,7 +40,7 @@ struct StrictCallTests {
   ) async throws -> JSONValue {
     let line = #"{"jsonrpc":"2.0","id":1,"method":"\#(method)","params":\#(params)}"#
     let reply = try #require(await server.handleMessage(line))
-    let decoded = try JSONDecoder.mcp.decode(JSONValue.self, from: Data(reply.utf8))
+    let decoded = try JSONCodec().decode(JSONValue.self, from: Data(reply.utf8))
     return try #require(decoded.objectValue?["result"])
   }
 

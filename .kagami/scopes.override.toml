@@ -18,7 +18,7 @@ language = "swift"
 package_path = "."
 test_target_name = "SwiftMCPCoreTests"
 module_patterns = ["SwiftMCPCore"]
-type_patterns = ["JSONValue", "JSONValueTests", "MCPToolDescriptor", "MCPToolDescriptorTests", "MCPTool", "MCPToolEntry", "MCPContext", "ToolResultBuilder", "MCPToolClient", "MCPToolClientTests", "NoopMCPToolClient", "MCPToolClientError", "TypedToolTests"]
+type_patterns = ["JSONValue", "JSONValueTests", "MCPToolDescriptor", "MCPToolDescriptorTests", "MCPTool", "MCPToolEntry", "MCPContext", "ToolResultBuilder", "MCPToolClient", "MCPToolClientTests", "NoopMCPToolClient", "MCPToolClientError", "TypedToolTests", "JSONSingleSourceRatchetTests"]
 test_file_patterns = ["**/SwiftMCPCoreTests/**/*.swift"]
 expected_test_min = 40
 timeout = 120
@@ -58,3 +58,15 @@ test_file_patterns = ["**/SwiftMCPClientTests/**/*.swift"]
 expected_test_min = 21
 timeout_seconds = 300
 description = "SwiftMCPClient: the stdio client transport child process, its line mailbox and capped stderr tail. Run: kagami test --scope SwiftMCPClient"
+
+[[scopes]]
+name = "SwiftMCPOutput"
+language = "swift"
+package_path = "."
+test_target_name = "SwiftMCPOutputTests"
+module_patterns = ["SwiftMCPOutput"]
+type_patterns = ["AgentRenderer", "ToonPackageConformanceTests", "BenchmarkListEncodingTests", "AgentRendererDocumentTests", "AgentRendererStructuredContentTests", "AgentRendererFallbackTests", "ToonPackageFixtures", "OrderedJSONReader", "BenchmarkCorpus", "ToolResultBuilder"]
+test_file_patterns = ["**/SwiftMCPOutputTests/**/*.swift"]
+expected_test_min = 17
+timeout_seconds = 300
+description = "Spec 89ecd4a1 W4 (T-PO-15/17/18): the AI/MCP renderer. TOON comes from toon-format/toon-swift; the 179 encode fixtures of the RESOLVED package run through the renderer's own encode seam, and wave 1's four recorded lists must come out byte-identical. The floor counts test FUNCTIONS, which is what kagami reports — the 179 fixture cases and the 4 benchmark lists expand inside three of them, and their own counts are asserted by `corpusLoads()` so a corpus that failed to load cannot pass as an empty argument list. Run: kagami test --scope SwiftMCPOutput --strict"
