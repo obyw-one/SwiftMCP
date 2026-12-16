@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.11.0 (2026-12-16): typed arguments, tool lifecycle, and the text of a typed answer
+
+**BREAKING for `TypedMCPTool` only**, a type released in 0.9.0 and used by no published consumer yet. Everything else is additive.
+
+### Changed: a typed tool's arguments are typed, not a `[String: String]`
+
+`TypedMCPTool.Input` is now an `MCPToolInput`: a `Decodable` whose `CodingKeys` conform to `MCPToolArgument`, an enum of
+the tool's arguments in which each case carries its own `help`. The shape is shikki-plugin-api's `AbstractArgument`: the
+case is the only place an argument's help is written. The schema reads the help from the keys, and `argumentDescriptions`
+is deleted. A tool with no argument uses `MCPNoInput`.
+
+- A typed tool's default `doctor()` reports an argument that `CodingKeys` declares and the input never decodes
+  (critical), one the input decodes and `CodingKeys` does not declare (critical), and one with no help (warning).
+
+### Changed: a typed answer's text carries the output once, compact
+
+`TypedMCPTool` wrote the text content as the summary plus the output pretty-printed, and attached the same output as
+`structuredContent`: the payload twice, the text copy in its most token-expensive form. The text is now the summary and
+the output's compact form (`JSONCodec`, sorted keys, no indentation) on one line. `structuredContent` is attached only when
+the output is an object, because MCP defines it as an object: a tool whose output is a list or a scalar had its answer
+refused by a client that validates it (found when the develop gateway's `chat.search_tools`, a typed tool answering a list,
+failed with a schema validation error), and now answers in the text alone.
+
+### Added: `doctor()` and `teardown()` on `MCPTool`
+
+Both default to doing nothing. `doctor()` returns `[DoctorFinding]`, CoreKit's finding type (the one shikki-plugin-api's
+`shi doctor` uses; an empty array means the tool passed). `MCPServer.doctor()` collects every tool's findings in
+registration order, and a tool whose check throws becomes a critical finding naming it. `teardown()` runs after the server
+stops answering, in the reverse order of registration, so a tool releases what it holds (a child process, a folder).
+
+There is no `prepare()`: shikki-plugin-api's command layer has none, and no consumer needs one (a tool that starts a
+resource lazily needs no eager start, and a health check is `doctor()`).
+
+- CoreKit floor is now 0.22.0, the release that has `DoctorFinding`. `SwiftMCPCore` does not depend on shikki-plugin-api.
+
+### Added: the text of a typed answer is a renderer's (#27)
+
+A typed tool's answer text is written by an `MCPOutputRendering`, chosen per server
+(`MCPServer(outputRenderer:)`) or per tool (`TypedMCPTool.outputRenderer`). `structuredContent` stays the Codable payload.
+
+- `CompactJSONOutput` (the default: the summary and the output on one line) and `SummaryOnlyOutput` (the summary alone,
+  for a client known to read `structuredContent`) are in `SwiftMCPCore`.
+- `ToonOutput` (`SwiftMCPOutput`) writes the output as TOON through `AgentRenderer`'s one call into toon-swift: a list of
+  uniform objects becomes a table with its columns named once.
+- A renderer that throws falls back to compact JSON and logs a warning; the call is not lost.
+
+### Fixed: the child-process tests wait up to 30 s (#28)
+
+`MCPChildProcessTests` waited 5 s for a process to start and report closed and failed on a loaded machine (red, red,
+green, green on one commit). The four waits share one 30 s deadline; a deadline that is not reached costs nothing.
+
 ## 0.10.0 (2026-12-16): one codec, CoreKit's, and the AI/MCP renderer
 
 ### BREAKING: one codec, CoreKit's
