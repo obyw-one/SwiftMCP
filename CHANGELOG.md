@@ -1,17 +1,6 @@
 # Changelog
 
-## Unreleased (next release 0.12.0): the text of a typed answer is a renderer's
-
-**Additive.** A typed tool's answer text is written by an `MCPOutputRendering`, chosen per server
-(`MCPServer(outputRenderer:)`) or per tool (`TypedMCPTool.outputRenderer`). `structuredContent` stays the Codable payload.
-
-- `CompactJSONOutput` (the default: the summary and the output on one line) and `SummaryOnlyOutput` (the summary alone,
-  for a client known to read `structuredContent`) are in `SwiftMCPCore`.
-- `ToonOutput` (`SwiftMCPOutput`) writes the output as TOON through `AgentRenderer`'s one call into toon-swift: a list of
-  uniform objects becomes a table with its columns named once.
-- A renderer that throws falls back to compact JSON and logs a warning; the call is not lost.
-
-## 0.11.0 (unreleased): typed arguments and tool lifecycle
+## 0.11.0 (2026-12-16): typed arguments, tool lifecycle, and the text of a typed answer
 
 **BREAKING for `TypedMCPTool` only**, a type released in 0.9.0 and used by no published consumer yet. Everything else is additive.
 
@@ -45,6 +34,22 @@ There is no `prepare()`: shikki-plugin-api's command layer has none, and no cons
 resource lazily needs no eager start, and a health check is `doctor()`).
 
 - CoreKit floor is now 0.22.0, the release that has `DoctorFinding`. `SwiftMCPCore` does not depend on shikki-plugin-api.
+
+### Added: the text of a typed answer is a renderer's (#27)
+
+A typed tool's answer text is written by an `MCPOutputRendering`, chosen per server
+(`MCPServer(outputRenderer:)`) or per tool (`TypedMCPTool.outputRenderer`). `structuredContent` stays the Codable payload.
+
+- `CompactJSONOutput` (the default: the summary and the output on one line) and `SummaryOnlyOutput` (the summary alone,
+  for a client known to read `structuredContent`) are in `SwiftMCPCore`.
+- `ToonOutput` (`SwiftMCPOutput`) writes the output as TOON through `AgentRenderer`'s one call into toon-swift: a list of
+  uniform objects becomes a table with its columns named once.
+- A renderer that throws falls back to compact JSON and logs a warning; the call is not lost.
+
+### Fixed: the child-process tests wait up to 30 s (#28)
+
+`MCPChildProcessTests` waited 5 s for a process to start and report closed and failed on a loaded machine (red, red,
+green, green on one commit). The four waits share one 30 s deadline; a deadline that is not reached costs nothing.
 
 ## 0.10.0 (2026-12-16): one codec, CoreKit's, and the AI/MCP renderer
 
