@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 (2026-12-16): one codec, CoreKit's, and the AI/MCP renderer
 
 ### BREAKING: one codec, CoreKit's
 
