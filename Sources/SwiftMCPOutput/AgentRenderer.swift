@@ -1,3 +1,4 @@
+import enum CoreKit.JSONValue
 import Foundation
 import ShikkiPluginAPI
 import SwiftMCPCore
@@ -216,7 +217,7 @@ extension AgentRenderer {
         switch value {
         case .null: .null
         case .bool(let flag): .bool(flag)
-        case .int(let number): Int(exactly: number).map { JSONValue.int($0) } ?? .double(Double(number))
+        case .int(let number): .integer(number)
         case .double(let number): .double(number)
         case .string(let text): .string(text)
         case .array(let items): .array(items.map(json))
