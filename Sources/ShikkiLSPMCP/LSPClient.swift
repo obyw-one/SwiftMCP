@@ -278,7 +278,7 @@ public actor SourceKitLSPClient: LSPClientProtocol {
 
     private func makeInitializeRequest(projectRoot: String) throws -> Data {
         let request = JSONRPCRequest(
-            id: .number(nextRequestId()), method: LSPMethod.initialize.rawValue,
+            id: .int(nextRequestId()), method: LSPMethod.initialize.rawValue,
             params: .object([
                 "processId": .integer(Int64(ProcessInfo.processInfo.processIdentifier)),
                 "rootUri": .string(Self.fileURI(projectRoot)),
