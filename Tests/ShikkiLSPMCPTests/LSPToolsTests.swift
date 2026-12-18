@@ -47,19 +47,19 @@ struct LSPToolsTests {
             return text(try await tool.handle(arguments, context: context))
         }
 
-        #expect(try await call(.hover, .object(["file": TestPaths.file("a.swift"), "line": 3, "column": 2])) == "Int\na count")
+        #expect(try await call(.hover, .object(["file": .string(TestPaths.file("a.swift")), "line": 3, "column": 2])) == "Int\na count")
         #expect(try await call(.definition, .object(["symbol": "Thing"])) == "Sources/Thing.swift:12:5")
         #expect(
             try await call(.references, .object(["symbol": "Thing"])) == "Sources/Thing.swift:12:5\nb.swift:1:1")
         #expect(
-            try await call(.diagnostics, .object(["file": TestPaths.file("a.swift")])) == "a.swift:3:2: error: cannot find x")
+            try await call(.diagnostics, .object(["file": .string(TestPaths.file("a.swift"))])) == "a.swift:3:2: error: cannot find x")
         #expect(await client.initializeCallCount == 1, "the server boots once, however many tools are called")
     }
 
     @Test("a missing argument and a language-server failure go back as the tool's result, not a crash")
     func failuresAreResults() async throws {
         let hover = try tool(.hover, client: MockLSPClient())
-        let missing = try await hover.handle(.object(["file": TestPaths.file("absent.swift")]), context: context)
+        let missing = try await hover.handle(.object(["file": .string(TestPaths.file("absent.swift"))]), context: context)
         #expect(missing["isError"]?.boolValue == true)
         #expect(text(missing).contains("missing required argument 'line'"))
 
