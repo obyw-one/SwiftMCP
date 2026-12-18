@@ -2,3 +2,5 @@
 .swiftpm/
 *.xcodeproj
 .DS_Store
+.kagami/runs/
+.kagami/tmp/

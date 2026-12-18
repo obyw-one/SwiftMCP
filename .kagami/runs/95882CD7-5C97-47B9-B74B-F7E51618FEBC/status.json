@@ -1,8 +1,0 @@
-{
-  "drain" : "merged",
-  "drain_rows" : 1,
-  "drained_at" : "2026-12-18T11:54:26Z",
-  "pid" : 96394,
-  "run_id" : "95882CD7-5C97-47B9-B74B-F7E51618FEBC",
-  "source_database" : "/Users/jeoffrey/.kagami/history.db"
-}
