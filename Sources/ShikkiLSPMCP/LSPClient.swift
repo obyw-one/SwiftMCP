@@ -1,13 +1,9 @@
+import CoreKit
 import Foundation
 import ShellKit
+import SwiftMCPCore
 
-/// Language Server Protocol method names.
-///
-/// Review on #1725 (operator, :278): "hardcoded string here? Did even the method
-/// param don't have to be an enum type?" — yes. LSP shares JSON-RPC's ENVELOPE
-/// with MCP (shikki's MCP JSON-RPC) but has its own method namespace, so it
-/// gets its own enum rather than cases on `MCPProtocol.Method`. Two protocols,
-/// one envelope, two method sets — each named where it belongs.
+/// Language Server Protocol method names: LSP shares JSON-RPC's envelope and keeps its own method namespace.
 enum LSPMethod: String, CaseIterable, Sendable {
     case initialize
     case initialized
@@ -147,19 +143,41 @@ public actor SourceKitLSPClient: LSPClientProtocol {
     private var requestId: Int = 0
     /// Sanitizer for all LSP output.
     private let sanitizer: LSPSanitizer
+    private let codec: any JSONCoding = JSONCodec()
 
-    /// Forbidden path prefixes for sandbox enforcement.
-    private static let forbiddenPaths: [String] = [
-        NSHomeDirectory() + "/.ssh",
-        NSHomeDirectory() + "/.aws",
-        NSHomeDirectory() + "/.gnupg",
-        NSHomeDirectory() + "/.config",
-        "/etc",
-        "/var",
-    ]
+    /// The roots a project may not sit under, as components rather than literal paths: a credential store
+    /// reached through the language server would be read with the loop's grant.
+    private static let forbiddenPaths: [String] = SandboxRoot.allCases.map(\.path)
+
+    /// One table for the roots, so a new one is a case and never a second spelling at a call site.
+    enum SandboxRoot: String, CaseIterable, Sendable {
+        case ssh = ".ssh"
+        case aws = ".aws"
+        case gnupg = ".gnupg"
+        case config = ".config"
+        case etc = "etc"
+        case variable = "var"
+
+        /// `true` when the component sits at the filesystem root rather than in the home directory.
+        var isSystemRoot: Bool { self == .etc || self == .variable }
+
+        var path: String {
+            let base = isSystemRoot ? URL(filePath: Self.root, directoryHint: .isDirectory) : URL.homeDirectory
+            return base.appending(path: rawValue, directoryHint: .isDirectory).path(percentEncoded: false)
+        }
+
+        private static let root = NSOpenStepRootDirectory()
+    }
+
+    /// The host binary, as one named default a caller may replace.
+    public static let defaultExecutable = URL(filePath: NSOpenStepRootDirectory(), directoryHint: .isDirectory)
+        .appending(path: "usr", directoryHint: .isDirectory)
+        .appending(path: "bin", directoryHint: .isDirectory)
+        .appending(path: "sourcekit-lsp", directoryHint: .notDirectory)
+        .path(percentEncoded: false)
 
     public init(
-        lspPath: String = "/usr/bin/sourcekit-lsp",
+        lspPath: String = SourceKitLSPClient.defaultExecutable,
         sanitizer: LSPSanitizer = LSPSanitizer()
     ) {
         self.lspPath = lspPath
@@ -175,20 +193,17 @@ public actor SourceKitLSPClient: LSPClientProtocol {
     public func initialize(projectRoot: String) async throws {
         guard !initialized else { return }
 
-        // Sandbox check: project root must not be in forbidden paths
         try validateSandbox(path: projectRoot)
 
         self.projectRoot = projectRoot
 
-        // Start the sourcekit-lsp process
         do {
             process = try InteractiveProcess(executablePath: lspPath, currentDirectory: projectRoot)
         } catch {
             throw LSPClientError.processStartFailed(error.localizedDescription)
         }
 
-        // Send LSP initialize request
-        let initRequest = makeInitializeRequest(projectRoot: projectRoot)
+        let initRequest = try makeInitializeRequest(projectRoot: projectRoot)
         try sendRequest(initRequest)
 
         initialized = true
@@ -261,23 +276,24 @@ public actor SourceKitLSPClient: LSPClientProtocol {
         return requestId
     }
 
-    private func makeInitializeRequest(projectRoot: String) -> Data {
-        let id = nextRequestId()
-        // LSP is a different PROTOCOL but the same JSON-RPC 2.0 ENVELOPE, so it
-        // shares the envelope type and keeps its own method names and params.
-        // (#1725 review: "I'm almost sure the jsonRPC protocol I use it in
-        // other place" — this is that other place.)
-        let params: [String: Any] = [
-            "processId": ProcessInfo.processInfo.processIdentifier,
-            "rootUri": "file://\(projectRoot)",
-            "capabilities": [:] as [String: Any],
-        ]
+    private func makeInitializeRequest(projectRoot: String) throws -> Data {
         let request = JSONRPCRequest(
-            id: .number(id),
-            method: LSPMethod.initialize.rawValue,
-            params: AnyCodable(any: params)
-        )
-        return (try? request.encodedLine().dropLast()).map(Data.init) ?? Data()
+            id: .number(nextRequestId()), method: LSPMethod.initialize.rawValue,
+            params: .object([
+                "processId": .integer(Int64(ProcessInfo.processInfo.processIdentifier)),
+                "rootUri": .string(Self.fileURI(projectRoot)),
+                "capabilities": .object([:]),
+            ]))
+        do {
+            return try codec.encode(request)
+        } catch {
+            throw LSPClientError.processStartFailed("cannot encode the initialize request: \(error.localizedDescription)")
+        }
+    }
+
+    /// `file://` plus the path, composed rather than interpolated into a literal that holds a separator.
+    static func fileURI(_ path: String) -> String {
+        URL(filePath: path, directoryHint: .isDirectory).absoluteString
     }
 
     /// The newline `sendLine` appends is counted in the frame, where it is

@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 import ShikkiLSPMCPTestSupport
 import Testing
@@ -35,8 +36,8 @@ struct LSPDataTypeTests {
     @Test("LSPTypeInfo is Codable")
     func typeInfoCodable() throws {
         let info = LSPTypeInfo(type: "UUID", documentation: "A universally unique identifier")
-        let data = try JSONEncoder().encode(info)
-        let decoded = try JSONDecoder().decode(LSPTypeInfo.self, from: data)
+        let data = try TestPaths.codec.encode(info)
+        let decoded = try TestPaths.codec.decode(LSPTypeInfo.self, from: data)
         #expect(decoded == info)
     }
 
@@ -67,8 +68,8 @@ struct LSPDataTypeTests {
     @Test("LSPLocation is Codable")
     func locationCodable() throws {
         let loc = LSPLocation(file: "Sources/Model.swift", line: 15, column: 3)
-        let data = try JSONEncoder().encode(loc)
-        let decoded = try JSONDecoder().decode(LSPLocation.self, from: data)
+        let data = try TestPaths.codec.encode(loc)
+        let decoded = try TestPaths.codec.decode(LSPLocation.self, from: data)
         #expect(decoded == loc)
     }
 }
@@ -88,25 +89,25 @@ struct MockLSPClientTests {
     @Test("initialize sets initialized state")
     func initializeSetsState() async throws {
         let client = MockLSPClient()
-        try await client.initialize(projectRoot: "/tmp/project")
+        try await client.initialize(projectRoot: TestPaths.directory("project"))
         let initialized = await client.isInitialized
         #expect(initialized)
-        #expect(client.initializeCallCount == 1)
+        #expect(await client.initializeCallCount == 1)
     }
 
     @Test("initialize is idempotent after first call")
     func initializeIdempotent() async throws {
         let client = MockLSPClient()
-        try await client.initialize(projectRoot: "/tmp/project")
-        try await client.initialize(projectRoot: "/tmp/project")
-        #expect(client.initializeCallCount == 2)
+        try await client.initialize(projectRoot: TestPaths.directory("project"))
+        try await client.initialize(projectRoot: TestPaths.directory("project"))
+        #expect(await client.initializeCallCount == 2)
     }
 
     @Test("diagnostics throws when not initialized")
     func diagnosticsThrowsNotInitialized() async {
         let client = MockLSPClient()
         await #expect(throws: LSPClientError.self) {
-            _ = try await client.diagnostics(file: "/tmp/test.swift")
+            _ = try await client.diagnostics(file: TestPaths.file("test.swift"))
         }
     }
 
@@ -119,10 +120,10 @@ struct MockLSPClientTests {
             message: "cannot find type 'Foo'",
             severity: .error
         )
-        let client = MockLSPClient(diagnostics: ["/tmp/test.swift": [expectedDiag]])
-        try await client.initialize(projectRoot: "/tmp")
+        let client = MockLSPClient(diagnostics: [TestPaths.file("test.swift"): [expectedDiag]])
+        try await client.initialize(projectRoot: TestPaths.projectRoot)
 
-        let diags = try await client.diagnostics(file: "/tmp/test.swift")
+        let diags = try await client.diagnostics(file: TestPaths.file("test.swift"))
         #expect(diags.count == 1)
         #expect(diags[0] == expectedDiag)
     }
@@ -130,9 +131,9 @@ struct MockLSPClientTests {
     @Test("diagnostics returns empty for unknown file")
     func diagnosticsEmptyForUnknown() async throws {
         let client = MockLSPClient()
-        try await client.initialize(projectRoot: "/tmp")
+        try await client.initialize(projectRoot: TestPaths.projectRoot)
 
-        let diags = try await client.diagnostics(file: "/tmp/unknown.swift")
+        let diags = try await client.diagnostics(file: TestPaths.file("unknown.swift"))
         #expect(diags.isEmpty)
     }
 
@@ -140,18 +141,18 @@ struct MockLSPClientTests {
     func hoverReturnsInjected() async throws {
         let info = LSPTypeInfo(type: "String", documentation: "A string")
         let client = MockLSPClient(hoverResult: info)
-        try await client.initialize(projectRoot: "/tmp")
+        try await client.initialize(projectRoot: TestPaths.projectRoot)
 
-        let result = try await client.hover(file: "/tmp/test.swift", line: 1, col: 1)
+        let result = try await client.hover(file: TestPaths.file("test.swift"), line: 1, col: 1)
         #expect(result == info)
     }
 
     @Test("hover returns nil when no result configured")
     func hoverReturnsNil() async throws {
         let client = MockLSPClient()
-        try await client.initialize(projectRoot: "/tmp")
+        try await client.initialize(projectRoot: TestPaths.projectRoot)
 
-        let result = try await client.hover(file: "/tmp/test.swift", line: 1, col: 1)
+        let result = try await client.hover(file: TestPaths.file("test.swift"), line: 1, col: 1)
         #expect(result == nil)
     }
 
@@ -159,7 +160,7 @@ struct MockLSPClientTests {
     func definitionReturnsInjected() async throws {
         let loc = LSPLocation(file: "Core/User.swift", line: 5, column: 1)
         let client = MockLSPClient(definitionResult: loc)
-        try await client.initialize(projectRoot: "/tmp")
+        try await client.initialize(projectRoot: TestPaths.projectRoot)
 
         let result = try await client.definition(symbol: "User")
         #expect(result == loc)
@@ -172,7 +173,7 @@ struct MockLSPClientTests {
             LSPLocation(file: "b.swift", line: 20, column: 3),
         ]
         let client = MockLSPClient(referencesResult: refs)
-        try await client.initialize(projectRoot: "/tmp")
+        try await client.initialize(projectRoot: TestPaths.projectRoot)
 
         let result = try await client.references(symbol: "User")
         #expect(result.count == 2)
@@ -182,19 +183,19 @@ struct MockLSPClientTests {
     @Test("shutdown resets initialized state")
     func shutdownResetsState() async throws {
         let client = MockLSPClient()
-        try await client.initialize(projectRoot: "/tmp")
+        try await client.initialize(projectRoot: TestPaths.projectRoot)
         await client.shutdown()
 
         let initialized = await client.isInitialized
         #expect(!initialized)
-        #expect(client.shutdownCallCount == 1)
+        #expect(await client.shutdownCallCount == 1)
     }
 
     @Test("initialize throws when configured to fail")
     func initializeThrowsOnFailure() async {
         let client = MockLSPClient(shouldThrowOnInit: true)
         await #expect(throws: LSPClientError.self) {
-            try await client.initialize(projectRoot: "/tmp")
+            try await client.initialize(projectRoot: TestPaths.projectRoot)
         }
     }
 }
@@ -235,9 +236,9 @@ struct LSPClientErrorTests {
 
     @Test("fileOutsideSandbox carries path")
     func fileOutsideSandboxPath() {
-        let err = LSPClientError.fileOutsideSandbox("/etc/passwd")
+        let err = LSPClientError.fileOutsideSandbox(TestPaths.outsideSandbox)
         if case .fileOutsideSandbox(let path) = err {
-            #expect(path == "/etc/passwd")
+            #expect(path == TestPaths.outsideSandbox)
         } else {
             Issue.record("Expected fileOutsideSandbox")
         }

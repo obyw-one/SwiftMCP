@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 import Testing
 @testable import ShikkiLSPMCP
@@ -48,8 +49,8 @@ struct DiagnosticTests {
             severity: .warning
         )
 
-        let data = try JSONEncoder().encode(diag)
-        let decoded = try JSONDecoder().decode(MetsukeDiagnostic.self, from: data)
+        let data = try TestPaths.codec.encode(diag)
+        let decoded = try TestPaths.codec.decode(MetsukeDiagnostic.self, from: data)
 
         #expect(decoded == diag)
     }
@@ -180,8 +181,8 @@ struct DiagnosticTests {
             module: "Core"
         )
 
-        let data = try JSONEncoder().encode(suggestion)
-        let decoded = try JSONDecoder().decode(MetsukeTypeSuggestion.self, from: data)
+        let data = try TestPaths.codec.encode(suggestion)
+        let decoded = try TestPaths.codec.decode(MetsukeTypeSuggestion.self, from: data)
 
         #expect(decoded == suggestion)
     }

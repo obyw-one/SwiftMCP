@@ -1,10 +1,6 @@
 import Foundation
 
 // MARK: - LSPSanitizer
-//
-// BR-SCIP-WIRING: BudgetTelemetry wired here per features/shikki-nats-domain-publishers-2026-05-17.md §W3.
-// When output is truncated, the async `sanitize(_:runID:telemetry:)` overload emits
-// `budget.output_truncated.lsp-sanitizer` to NATS via BudgetTelemetry.
 
 /// Sanitizes all LSP output before injection into agent prompts.
 ///
@@ -125,7 +121,7 @@ public struct LSPSanitizer: Sendable {
         }
     }
 
-    // MARK: - BudgetTelemetry wiring (BR-SCIP-WIRING / BR-TJ-06)
+    // MARK: - Truncation telemetry
 
     /// Sanitize with optional telemetry emission on truncation.
     ///

@@ -1,10 +1,9 @@
 import Foundation
 import ShikkiLSPMCP
 
-/// Mock LSP client for testing — no real sourcekit-lsp process.
-///
-/// Allows tests to inject predetermined responses for each LSP operation.
-public final class MockLSPClient: LSPClientProtocol, @unchecked Sendable {
+/// The language-server client a test injects: predetermined answers, call counts, and no sourcekit-lsp process.
+/// An actor, so a suite that runs its tests at once cannot race the counters.
+public actor MockLSPClient: LSPClientProtocol {
     private var _isInitialized = false
     private var _projectRoot: String?
     private let _diagnostics: [String: [MetsukeDiagnostic]]
@@ -30,9 +29,7 @@ public final class MockLSPClient: LSPClientProtocol, @unchecked Sendable {
         self.shouldThrowOnInit = shouldThrowOnInit
     }
 
-    public var isInitialized: Bool {
-        get async { _isInitialized }
-    }
+    public var isInitialized: Bool { _isInitialized }
 
     public func initialize(projectRoot: String) async throws {
         initializeCallCount += 1
