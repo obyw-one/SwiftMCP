@@ -1,0 +1,5 @@
+# lint-rules-baseline: a ceiling per rule and file, read by shi pre-pr LintRules. Shrink only.
+# <path under the package root> <TAB> <rule_id>=<count> ...
+# Regenerate with scripts/write-lint-rules-baseline.sh.
+Sources/ShikkiLSPMCP/LSPClient.swift	hardcoded_path_construction=2 try_optional_fabricated_fallback=1 untyped_wire_dictionary=2
+Tests/ShikkiLSPMCPTests/LSPClientTests.swift	hardcoded_path_construction=17 unchecked_sendable_annotation=1

@@ -1,0 +1,9 @@
+[[scopes]]
+name = "ShikkiLSPMCP"
+language = "swift"
+package_path = "."
+test_target_name = "ShikkiLSPMCPTests"
+module_patterns = ["ShikkiLSPMCPTests"]
+expected_test_min = 50
+timeout_seconds = 300
+description = "The language server as MCP tools: the sourcekit-lsp client, its output sanitizer, the diagnostic types and the four tools. Run: kagami test --scope ShikkiLSPMCP"
