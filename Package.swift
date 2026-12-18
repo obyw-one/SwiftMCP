@@ -18,6 +18,7 @@ let package = Package(
     ],
     products: [
         .library(name: "SwiftMCPCore", targets: ["SwiftMCPCore"]),
+        .library(name: "SwiftMCPHTTPServer", targets: ["SwiftMCPHTTPServer"]),
         .library(name: "SwiftMCPServer", targets: ["SwiftMCPServer"]),
         .library(name: "SwiftMCPTesting", targets: ["SwiftMCPTesting"]),
         .library(name: "SwiftMCPConfig", targets: ["SwiftMCPConfig"]),
@@ -66,6 +67,17 @@ let package = Package(
         // a consumer that writes a config file must not link an MCP server.
         // WHY: linkage is proven by building a consumer, not by reading the dependency graph.
         .target(name: "SwiftMCPConsumer", dependencies: ["SwiftMCPCore"]),
+
+        // WHY: an HTTP server needs a process and a socket, so it exists on macOS and Linux only.
+        .target(
+            name: "SwiftMCPHTTPServer",
+            dependencies: [
+                "SwiftMCPCore",
+                .product(name: "NIOCore", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
+                .product(name: "NIOPosix", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
+                .product(name: "NIOHTTP1", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
+            ]
+        ),
 
         .target(
             name: "SwiftMCPConfig",
@@ -128,6 +140,7 @@ let package = Package(
 
         // MARK: - Tests
         .testTarget(name: "SwiftMCPPlatformsTests", dependencies: ["SwiftMCPCore"]),
+        .testTarget(name: "SwiftMCPStreamableServerTests", dependencies: ["SwiftMCPHTTPServer"]),
 
         .testTarget(
             name: "SwiftMCPCoreTests",

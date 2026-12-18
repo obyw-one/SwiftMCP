@@ -102,3 +102,15 @@ test_file_patterns = ["**/SwiftMCPPlatformsTests/**/*.swift"]
 expected_test_min = 4
 timeout_seconds = 600
 description = "The package declares the whole platform matrix, the process dependency is confined to macOS and Linux behind a guard, and the transport seam stays portable"
+
+[[scopes]]
+# SwiftMCPStreamableServer — W3 of spec f8a3c2d9
+name = "SwiftMCPStreamableServer"
+language = "swift"
+package_path = "."
+test_target_name = "SwiftMCPStreamableServerTests"
+type_patterns = ["SwiftMCPStreamableServerTests"]
+test_file_patterns = ["**/SwiftMCPStreamableServerTests/**/*.swift"]
+expected_test_min = 10
+timeout_seconds = 600
+description = "Streamable HTTP: JSON or SSE, a session id after initialize, event ids with Last-Event-ID replay, foreign Origin refused, loopback-or-TLS bind, bounded tables with typed eviction"
