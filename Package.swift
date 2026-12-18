@@ -14,6 +14,7 @@ let package = Package(
     ],
     products: [
         .library(name: "ShikkiLSPMCP", targets: ["ShikkiLSPMCP"]),
+        .library(name: "ShikkiLSPMCPTestSupport", targets: ["ShikkiLSPMCPTestSupport"]),
         .executable(name: "shikki-lsp-mcp", targets: ["shikki-lsp-mcp"]),
     ],
     dependencies: [
@@ -32,6 +33,11 @@ let package = Package(
             ],
             swiftSettings: swift62Settings
         ),
+        .target(
+            name: "ShikkiLSPMCPTestSupport",
+            dependencies: ["ShikkiLSPMCP"],
+            swiftSettings: swift62Settings
+        ),
         .executableTarget(
             name: "shikki-lsp-mcp",
             dependencies: [
@@ -46,6 +52,7 @@ let package = Package(
             name: "ShikkiLSPMCPTests",
             dependencies: [
                 "ShikkiLSPMCP",
+                "ShikkiLSPMCPTestSupport",
                 .product(name: "SwiftMCPCore", package: "SwiftMCP"),
                 .product(name: "CoreKit", package: "CoreKit"),
                 .product(name: "CoreKitTestSupport", package: "CoreKit"),

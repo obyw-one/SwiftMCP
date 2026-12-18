@@ -1,6 +1,7 @@
 import CoreKit
 import Foundation
 import Logging
+import ShikkiLSPMCPTestSupport
 import SwiftMCPCore
 import Testing
 
