@@ -90,3 +90,15 @@ test_file_patterns = ["**/StreamingProbeTests/**/*.swift"]
 expected_test_min = 4
 timeout_seconds = 900
 description = "Spec f8a3c2d9 WS (T-S1..T-S4): the exploration harness that answers S4 — which HTTP/SSE client hands bytes to its caller as they arrive. T-S1 runs the real NIO probe server and reads its flush times; T-S2 classifies a streaming and a buffering stub; T-S3 refuses a report with any roster candidate unmeasured; T-S4 is the portability ratchet plus the Linux job's own contract. The floor counts test FUNCTIONS, which is what kagami reports. Run: kagami test --scope SwiftMCPStreamingProbe --strict"
+
+[[scopes]]
+# SwiftMCPPlatforms — W1 of spec f8a3c2d9
+name = "SwiftMCPPlatforms"
+language = "swift"
+package_path = "."
+test_target_name = "SwiftMCPPlatformsTests"
+type_patterns = ["SwiftMCPPlatformsTests"]
+test_file_patterns = ["**/SwiftMCPPlatformsTests/**/*.swift"]
+expected_test_min = 4
+timeout_seconds = 600
+description = "The package declares the whole platform matrix, the process dependency is confined to macOS and Linux behind a guard, and the transport seam stays portable"

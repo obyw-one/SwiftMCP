@@ -12,6 +12,9 @@ let package = Package(
     name: "SwiftMCP",
     platforms: [
         .macOS(.v14),
+        .iOS(.v17),
+        .tvOS(.v18),
+        .visionOS(.v2),
     ],
     products: [
         .library(name: "SwiftMCPCore", targets: ["SwiftMCPCore"]),
@@ -61,6 +64,9 @@ let package = Package(
         // with a merging, idempotent writer. Foundation only, so it builds on
         // Linux; it deliberately links Core (for `JSONValue`) and NOT Server —
         // a consumer that writes a config file must not link an MCP server.
+        // WHY: linkage is proven by building a consumer, not by reading the dependency graph.
+        .target(name: "SwiftMCPConsumer", dependencies: ["SwiftMCPCore"]),
+
         .target(
             name: "SwiftMCPConfig",
             dependencies: ["SwiftMCPCore"]
@@ -75,7 +81,8 @@ let package = Package(
                 "SwiftMCPCore",
                 .product(name: "CoreKit", package: "CoreKit"),
                 .product(name: "NetKit", package: "NetKit"),
-                .product(name: "ShellKit", package: "ShellKit"),
+                // WHY: process spawning exists on macOS and Linux only; the rest of the client is portable.
+                .product(name: "ShellKit", package: "ShellKit", condition: .when(platforms: [.macOS, .linux])),
                 .product(name: "Logging", package: "swift-log"),
             ]
         ),
@@ -120,6 +127,8 @@ let package = Package(
         ),
 
         // MARK: - Tests
+        .testTarget(name: "SwiftMCPPlatformsTests", dependencies: ["SwiftMCPCore"]),
+
         .testTarget(
             name: "SwiftMCPCoreTests",
             dependencies: [

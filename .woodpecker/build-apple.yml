@@ -1,0 +1,45 @@
+# .woodpecker/build-apple.yml — prove the public surface LINKS on every Apple platform of the
+# matrix, by building the consumer target for each (BR-T0-01: linkage is a build, never a
+# reading of the dependency graph).
+#
+# TRIGGERS, and why they are not the Linux file's (BR-T0-11): this pipeline runs directly on the
+# maintainer's Mac, so it must never execute code that arrives in a pull request. It therefore
+# triggers on push and manual only. The Apple evidence of a pull request is the author's kagami
+# run recorded at its head, quoted in the PR.
+#
+# PRECONDITIONS, NEITHER FIXED HERE, both the same as build-linux.yml:
+#   1. The repository must be enabled on the Woodpecker server by an operator.
+#   2. `swift package resolve` needs a read credential for shikki-io/shikki-plugin-api, which is
+#      private; SwiftPM resolves the whole graph whatever target is asked for.
+#
+# NOT MEASURED HERE: which simulator runtimes the Mac agent carries. A missing runtime fails the
+# step that needs it and names it, rather than being skipped silently.
+
+when:
+  - event: push
+    branch: [main, develop, epic/*]
+  - event: manual
+
+labels:
+  platform: darwin/arm64
+
+steps:
+  consumer-macos:
+    commands:
+      - swift build --target SwiftMCPConsumer
+
+  consumer-ios:
+    commands:
+      - xcodebuild -scheme SwiftMCPConsumer -destination 'generic/platform=iOS Simulator' build
+
+  consumer-tvos:
+    commands:
+      - xcodebuild -scheme SwiftMCPConsumer -destination 'generic/platform=tvOS Simulator' build
+
+  consumer-visionos:
+    commands:
+      - xcodebuild -scheme SwiftMCPConsumer -destination 'generic/platform=visionOS Simulator' build
+
+  platforms-suite:
+    commands:
+      - kagami test --scope SwiftMCPPlatforms --strict

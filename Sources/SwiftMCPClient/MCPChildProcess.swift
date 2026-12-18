@@ -1,3 +1,6 @@
+// WHY: iOS, tvOS and visionOS have no process API, so this file compiles on macOS and Linux only.
+#if os(macOS) || os(Linux)
+
 import CoreKit
 import Foundation
 import Logging
@@ -206,3 +209,5 @@ final class LockedStateBox<Value: Sendable>: Sendable {
         value = LockedState(initial)
     }
 }
+
+#endif

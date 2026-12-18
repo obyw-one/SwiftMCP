@@ -1,3 +1,6 @@
+// WHY: it covers MCPChildProcess, which exists on macOS and Linux only.
+#if os(macOS) || os(Linux)
+
 import Foundation
 import Logging
 import Testing
@@ -7,7 +10,6 @@ import Testing
 struct MCPChildProcessTests {
     /// A process that is started and read under a loaded machine can take seconds; a deadline costs nothing when it is not reached.
     private static let deadline = Duration.seconds(30)
-
 
     private let logger = Logger(label: "swiftmcp.client.tests")
 
@@ -70,3 +72,5 @@ struct MCPChildProcessTests {
         }
     }
 }
+
+#endif
