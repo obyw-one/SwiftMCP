@@ -1,7 +1,7 @@
-generated_at = "2026-12-18T11:54:07Z"
+generated_at = "2026-12-18T17:10:00Z"
 generated_by = "kagami auto-discover --write-cache"
-source_mtime_iso = "2026-12-18T11:18:27Z"
-source_sha = "9c4ffc0"
+source_mtime_iso = "2026-12-18T13:17:06Z"
+source_sha = "dde24b8"
 
 [[scopes]]
 discovered_via = "swift-package-ast"
@@ -11,6 +11,6 @@ name = "ShikkiLSPMCPTests"
 package_path = "."
 source_paths = ["Tests/ShikkiLSPMCPTests/"]
 test_command = ["swift", "test", "--filter", "ShikkiLSPMCPTests"]
-test_file_patterns = ["**/LSPClientTests.swift", "**/LSPSanitizerTests.swift", "**/LSPToolsTests.swift"]
+test_file_patterns = ["**/DiagnosticTests.swift", "**/LSPClientTests.swift", "**/LSPSanitizerTests.swift", "**/LSPToolsTests.swift", "**/TestPaths.swift"]
 test_target_name = "ShikkiLSPMCPTests"
-type_patterns = ["LSPClientErrorTests", "LSPClientTests", "LSPDataTypeTests", "LSPSanitizerTests", "LSPToolsTests", "MockLSPClientTests"]
+type_patterns = ["DiagnosticTests", "LSPClientErrorTests", "LSPClientTests", "LSPDataTypeTests", "LSPSanitizerTests", "LSPToolsTests", "MockLSPClientTests", "TestPaths"]

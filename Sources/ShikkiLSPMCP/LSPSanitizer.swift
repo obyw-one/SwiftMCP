@@ -123,37 +123,48 @@ public struct LSPSanitizer: Sendable {
 
     // MARK: - Truncation telemetry
 
-    /// Sanitize with optional telemetry emission on truncation.
-    ///
-    /// When the sanitized result is truncated, emits a
-    /// `budget.output_truncated.lsp-sanitizer` event via `BudgetTelemetry`.
+    /// Sanitize, and tell the sink when the output was cut.
     ///
     /// - Parameters:
-    ///   - raw:      Raw LSP output string.
-    ///   - runID:    Caller-supplied run identifier for telemetry correlation.
-    ///   - telemetry: `BudgetTelemetry` actor to notify on truncation. Nil = no-op.
-    /// - Returns: Sanitized string (same as `sanitize(_:)`).
+    ///   - raw: raw language-server output.
+    ///   - runID: the caller's run identifier, so a dropped tail can be correlated.
+    ///   - telemetry: the sink to notify on truncation; nil emits nothing.
+    /// - Returns: the sanitized string, identical to `sanitize(_:)`.
     @discardableResult
     public func sanitize(
         _ raw: String,
         runID: String,
-        telemetry: BudgetTelemetry?
+        telemetry: (any TruncationTelemetry)?
     ) async -> String {
         let result = sanitize(raw)
-
-        // Emit telemetry when truncation actually fired
         if let telemetry, raw.count > Self.maxOutputLength {
-            let dropped = raw.count - Self.maxOutputLength
             await telemetry.emit(
                 runID: runID,
-                scope: "lsp-sanitizer",
+                scope: Self.telemetryScope,
                 tokensConsumed: raw.count,
                 tokensBudget: Self.maxOutputLength,
-                tokensDropped: dropped,
-                droppedSections: ["lsp-tail"]
-            )
+                tokensDropped: raw.count - Self.maxOutputLength,
+                droppedSections: [Self.droppedSection])
         }
-
         return result
     }
+
+    /// The scope a truncation is reported under.
+    public static let telemetryScope = "lsp-sanitizer"
+
+    /// What the sanitizer drops when it cuts: the tail.
+    public static let droppedSection = "lsp-tail"
+}
+
+/// Where a truncation is reported. The host owns the transport — in shikki that is
+/// `BudgetTelemetry` over NATS — so this package names what it needs and nothing more.
+public protocol TruncationTelemetry: Sendable {
+    func emit(
+        runID: String,
+        scope: String,
+        tokensConsumed: Int,
+        tokensBudget: Int,
+        tokensDropped: Int,
+        droppedSections: [String]
+    ) async
 }

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import ShikkiLSPMCP
 
@@ -197,5 +198,53 @@ struct LSPSanitizerTests {
         let result = sanitizer.sanitize(input)
         #expect(!result.contains("\u{1B}"))
         #expect(result.contains("[truncated]"))
+    }
+
+    @Test("a truncated output is reported to the telemetry sink, with the dropped count")
+    func truncationIsReported() async {
+        let sink = RecordingTruncationSink()
+        let raw = String(repeating: "x", count: 600)
+
+        let result = await sanitizer.sanitize(raw, runID: "run-1", telemetry: sink)
+
+        #expect(result.contains("[truncated]"))
+        let reported = sink.reported
+        #expect(reported.count == 1)
+        #expect(reported.first?.runID == "run-1")
+        #expect(reported.first?.scope == LSPSanitizer.telemetryScope)
+        #expect(reported.first?.dropped == 600 - LSPSanitizer.maxOutputLength)
+    }
+
+    @Test("output that fits reports nothing")
+    func shortOutputIsNotReported() async {
+        let sink = RecordingTruncationSink()
+
+        _ = await sanitizer.sanitize("fits", runID: "run-2", telemetry: sink)
+
+        #expect(sink.reported.isEmpty, "a sink that hears from a run that dropped nothing cannot be trusted")
+    }
+}
+
+/// A telemetry sink that keeps what it was told, so a test can read it back.
+private final class RecordingTruncationSink: TruncationTelemetry {
+    struct Report: Sendable {
+        let runID: String
+        let scope: String
+        let dropped: Int
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: [Report]())
+
+    var reported: [Report] { state.withLock { $0 } }
+
+    func emit(
+        runID: String,
+        scope: String,
+        tokensConsumed: Int,
+        tokensBudget: Int,
+        tokensDropped: Int,
+        droppedSections: [String]
+    ) async {
+        state.withLock { $0.append(Report(runID: runID, scope: scope, dropped: tokensDropped)) }
     }
 }
