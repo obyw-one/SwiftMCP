@@ -31,6 +31,8 @@ let package = Package(
         .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.14.0"),
         .package(url: "https://github.com/shikki-io/shikki-plugin-api.git", from: "0.27.0"),
         .package(url: "https://github.com/toon-format/toon-swift.git", from: "0.5.2"),
+        .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.0"),
+        .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.28.0"),
     ],
     targets: [
         // MARK: - SwiftMCPCore
@@ -89,6 +91,24 @@ let package = Package(
             ]
         ),
 
+        // MARK: - StreamingProbe
+        .target(
+            name: "StreamingProbe",
+            dependencies: [
+                .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOHTTP1", package: "swift-nio"),
+                .product(name: "NIOConcurrencyHelpers", package: "swift-nio"),
+                .product(name: "AsyncHTTPClient", package: "async-http-client"),
+            ]
+        ),
+
+        // MARK: - StreamingProbeCLI
+        .executableTarget(
+            name: "StreamingProbeCLI",
+            dependencies: ["StreamingProbe"]
+        ),
+
         // MARK: - SwiftMCPTesting
         // Test helpers: synthetic stdin/stdout pipes, fixture loaders, timeout assertions.
         .target(
@@ -139,6 +159,13 @@ let package = Package(
                 .product(name: "ToonFormat", package: "toon-swift"),
             ],
             resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "StreamingProbeTests",
+            dependencies: [
+                "StreamingProbe",
+                .product(name: "CoreKitTestSupport", package: "CoreKit"),
+            ]
         ),
         .testTarget(
             name: "SwiftMCPTestingTests",
