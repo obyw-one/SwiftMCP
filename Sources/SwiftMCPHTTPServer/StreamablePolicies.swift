@@ -62,6 +62,11 @@ public struct StreamableHTTPPolicy: Sendable {
     /// have. Declaring the set is what keeps `MCPProtocolRevision`'s ladder — which lists every PUBLISHED
     /// revision — from being read as a list of what is served.
     public let supportedRevisions: Set<MCPProtocolRevision>
+    public let maxBodyBytes: Int
+
+    /// The ceiling on one request body. A transport that buffers whatever arrives is a memory bug with a
+    /// protocol in front of it, so the limit is declared here and refused before anything is parsed.
+    public static let defaultMaxBodyBytes = 1_048_576
 
     public static let defaultSupportedRevisions: Set<MCPProtocolRevision> = [
         .v2025_03_26, .v2025_06_18, .v2025_11_25,
@@ -71,12 +76,14 @@ public struct StreamableHTTPPolicy: Sendable {
         origins: OriginPolicy = OriginPolicy(),
         bind: BindPolicy = BindPolicy(),
         revision: MCPProtocolRevision = .v2025_03_26,
-        supportedRevisions: Set<MCPProtocolRevision> = StreamableHTTPPolicy.defaultSupportedRevisions
+        supportedRevisions: Set<MCPProtocolRevision> = StreamableHTTPPolicy.defaultSupportedRevisions,
+        maxBodyBytes: Int = StreamableHTTPPolicy.defaultMaxBodyBytes
     ) {
         self.origins = origins
         self.bind = bind
         self.revision = revision
         self.supportedRevisions = supportedRevisions
+        self.maxBodyBytes = maxBodyBytes
     }
 
     /// SSE when the client accepts it, JSON otherwise. An `Accept` naming both is answered with a stream, because

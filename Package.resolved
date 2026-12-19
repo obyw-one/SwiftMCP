@@ -1,5 +1,5 @@
 {
-  "originHash" : "ab8fd5bfc995d1cb820f85a2e9bf17165ab002729fdde0a98fe6d8f91c5b0690",
+  "originHash" : "f14234238e453b6ac3f5a68dd8b7c3d2874c08dfb4c46a07a8d70f460252b6c0",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/shikki-io/ShellKit.git",
       "state" : {
-        "revision" : "878b96cb6c962014b24b34e53cbf106897d0d3ca",
-        "version" : "0.14.0"
+        "revision" : "7275d6b32f90d4beef0ac05baca9c74e4366d292",
+        "version" : "0.16.0"
       }
     },
     {

@@ -47,16 +47,17 @@ struct SwiftMCPStreamableClientTests {
 
     @Test("T-21 every transport round-trips against the W3 server")
     func roundTrip() async throws {
-        let server = StreamableHTTPServer(router: StreamableRouter(policy: StreamableHTTPPolicy(), isInitialize: { _ in true }))
-        let running = try await server.start()
+        // WHY: this asserted the stub's reply (200 + {}) so it passed without a served request — with no MCPServer wired there is no answer to render and 202 is the honest status, so it now initializes against a real server.
+        let (running, url) = try await ServedRequestEndToEndTests.serve()
         try await Self.withHTTPClient { httpClient in
             for pair in Self.transports(httpClient: httpClient) {
-                let request = MCPHTTPRequest(
-                    method: .post, url: try Self.endpoint(port: running.port),
-                    headers: [(name: "accept", value: "application/json")], body: Data("{}".utf8))
-                let answer = try await pair.transport.send(request)
+                let answer = try await pair.transport.send(
+                    ServedRequestEndToEndTests.request(url, ServedRequestEndToEndTests.initialize))
                 #expect(answer.status == 200, "\(pair.name) did not reach the server")
-                #expect(answer.headers["content-type"] == "application/json", "\(pair.name) was not answered with JSON")
+                #expect(answer.headers["content-type"] == "application/json",
+                        "\(pair.name) was not answered with JSON")
+                #expect(answer.headers["mcp-session-id"] != nil,
+                        "\(pair.name) was not issued a session by initialize")
                 #expect(pair.transport.streams, "\(pair.name) must declare that it can stream")
             }
         }

@@ -657,3 +657,6 @@ public actor MCPServer {
 public enum RegistrationError: Error, Sendable {
     case duplicateTool(name: String)
 }
+
+/// The transport seam: `MCPServer` already answers one message at a time, which is all a transport needs.
+extension MCPServer: MCPMessageHandling {}

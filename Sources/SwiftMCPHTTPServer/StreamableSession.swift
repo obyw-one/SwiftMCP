@@ -26,6 +26,9 @@ public enum StreamableRefusal: Error, Sendable, Equatable {
     /// so the client is told what to ask for instead of being left to guess.
     case revisionUnsupported(String, supported: [String])
     case plainBindNotLoopback(String)
+    /// The body was larger than the policy's ceiling. Carries the ceiling, not the size, because the server stops
+    /// counting at the limit rather than buffering to find out how far past it went.
+    case bodyTooLarge(limit: Int)
 }
 
 /// The session table: bounded in count and in age, because a server that keeps every session it ever saw is a

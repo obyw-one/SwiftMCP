@@ -34,7 +34,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0"),
         .package(url: "https://github.com/obyw-one/CoreKit.git", from: "0.22.0"),
         .package(url: "https://github.com/obyw-one/NetKit.git", from: "3.3.0"),
-        .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.14.0"),
+        .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.16.0"),
         .package(url: "https://github.com/shikki-io/shikki-plugin-api.git", from: "0.27.0"),
         .package(url: "https://github.com/toon-format/toon-swift.git", from: "0.5.2"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.0"),
@@ -75,6 +75,7 @@ let package = Package(
             name: "SwiftMCPHTTPServer",
             dependencies: [
                 "SwiftMCPCore",
+                .product(name: "CoreKit", package: "CoreKit"),
                 .product(name: "NIOCore", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
                 .product(name: "NIOPosix", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
                 .product(name: "NIOHTTP1", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
@@ -121,6 +122,7 @@ let package = Package(
                 .product(name: "NIOHTTP1", package: "swift-nio"),
                 .product(name: "NIOConcurrencyHelpers", package: "swift-nio"),
                 .product(name: "AsyncHTTPClient", package: "async-http-client"),
+                            .product(name: "ShellKitTerminal", package: "ShellKit", condition: .when(platforms: [.macOS, .linux])),
             ]
         ),
 
@@ -160,7 +162,10 @@ let package = Package(
         .testTarget(name: "SwiftMCPStreamableServerTests", dependencies: ["SwiftMCPHTTPServer"]),
         .testTarget(
             name: "SwiftMCPStreamableClientTests",
-            dependencies: ["SwiftMCPHTTPClientApple", "SwiftMCPHTTPClientNIO", "SwiftMCPHTTPServer"]
+            dependencies: [
+                "SwiftMCPHTTPClientApple", "SwiftMCPHTTPClientNIO", "SwiftMCPHTTPServer",
+                "SwiftMCPServer", "SwiftMCPOutput",
+            ]
         ),
 
         .testTarget(

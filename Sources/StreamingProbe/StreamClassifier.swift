@@ -1,4 +1,5 @@
 import Foundation
+import ShellKitTerminal
 
 // MARK: - ProbeTimeline
 
@@ -161,15 +162,28 @@ public struct StreamProbeReport: Sendable, Equatable {
 
     /// The markdown table the measurement is recorded as.
     public var renderedTable: String {
-        let header = [
-            "| candidate | verdict | first arrival | last send | margin | events |",
-            "|---|---|---|---|---|---|",
-        ]
+        // WHY: ShellKit owns table rendering and escapes every cell; a hand-built row cannot escape a pipe in a label.
+        let table = MarkdownTable(
+            columns: [
+                .init("candidate"),
+                .init("verdict"),
+                .init("first arrival", alignment: .trailing),
+                .init("last send", alignment: .trailing),
+                .init("margin", alignment: .trailing),
+                .init("events", alignment: .trailing),
+            ],
+            caption: "\(platform), events \(eventSpacing.probeMilliseconds) ms apart")
         let rows = measurements.map { measurement in
-            "| \(measurement.candidate.label) | \(measurement.verdict.rawValue) | \(measurement.firstArrival.probeMilliseconds) ms"
-                + " | \(measurement.lastSend.probeMilliseconds) ms | \(measurement.margin.probeMilliseconds) ms | \(measurement.eventCount) |"
+            [
+                measurement.candidate.label,
+                measurement.verdict.rawValue,
+                "\(measurement.firstArrival.probeMilliseconds) ms",
+                "\(measurement.lastSend.probeMilliseconds) ms",
+                "\(measurement.margin.probeMilliseconds) ms",
+                "\(measurement.eventCount)",
+            ]
         }
-        return (["\(platform), events \(eventSpacing.probeMilliseconds) ms apart"] + header + rows).joined(separator: "\n")
+        return table.rendered(rows: rows)
     }
 }
 
