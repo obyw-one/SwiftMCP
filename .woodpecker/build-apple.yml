@@ -7,10 +7,10 @@
 # triggers on push and manual only. The Apple evidence of a pull request is the author's kagami
 # run recorded at its head, quoted in the PR.
 #
-# PRECONDITIONS, NEITHER FIXED HERE, both the same as build-linux.yml:
-#   1. The repository must be enabled on the Woodpecker server by an operator.
-#   2. `swift package resolve` needs a read credential for shikki-io/shikki-plugin-api, which is
-#      private; SwiftPM resolves the whole graph whatever target is asked for.
+# PRECONDITIONS:
+#   1. `swift package resolve` needs read access to shikki-io/shikki-plugin-api, which is private;
+#      the Mac agent uses the GitHub access of the Mac it runs on.
+#   2. Each step takes one of the Mac's two build slots (`shi slot run`), so CI and the lanes share them.
 #
 # NOT MEASURED HERE: which simulator runtimes the Mac agent carries. A missing runtime fails the
 # step that needs it and names it, rather than being skipped silently.
@@ -25,21 +25,26 @@ labels:
 
 steps:
   consumer-macos:
+    image: bash
     commands:
-      - swift build --target SwiftMCPConsumer
+      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- swift build --target SwiftMCPConsumer
 
   consumer-ios:
+    image: bash
     commands:
-      - xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=iOS Simulator' build
+      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=iOS Simulator' build
 
   consumer-tvos:
+    image: bash
     commands:
-      - xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=tvOS Simulator' build
+      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=tvOS Simulator' build
 
   consumer-visionos:
+    image: bash
     commands:
-      - xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=visionOS Simulator' build
+      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=visionOS Simulator' build
 
   platforms-suite:
+    image: bash
     commands:
-      - kagami test --scope SwiftMCPPlatforms --strict
+      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- kagami test --scope SwiftMCPPlatforms --strict
