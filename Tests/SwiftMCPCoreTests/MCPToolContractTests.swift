@@ -6,6 +6,28 @@ import Testing
 
 @testable import SwiftMCPCore
 
+// MARK: - The example tools
+
+/// Every tool these tests declare: its wire name and what it does.
+private enum ExampleTool: String {
+    case echo, grumpy, half, explode, listing
+
+    var summary: String {
+        switch self {
+        case .echo: "Echoes a message."
+        case .grumpy: "Answers isError, carrying a payload a careless client would decode."
+        case .half: "Answers an output missing a required field."
+        case .explode: "Takes an input that cannot be encoded."
+        case .listing: "Answers a list."
+        }
+    }
+}
+
+/// What a tool that refuses says.
+private enum Complaint: String {
+    case storeClosed = "the store is closed"
+}
+
 // MARK: - The contract under test
 
 private struct EchoInput: MCPToolInput, Encodable {
@@ -33,13 +55,13 @@ private enum Echo: MCPToolContract {
     typealias Input = EchoInput
     typealias Output = EchoOutput
 
-    static let toolName = "echo"
+    static let toolName = ExampleTool.echo.rawValue
 }
 
 private struct EchoTool: MCPContractTool {
     typealias Contract = Echo
 
-    static let description = "Echoes a message."
+    static let description = ExampleTool.echo.summary
 
     func run(_ input: EchoInput, context _: MCPContext) async throws -> TypedToolReply<EchoOutput> {
         let times = input.times ?? 1
@@ -74,19 +96,18 @@ private enum Grumpy: MCPToolContract {
     typealias Input = MCPNoInput
     typealias Output = EchoOutput
 
-    static let toolName = "grumpy"
+    static let toolName = ExampleTool.grumpy.rawValue
 }
 
 private struct GrumpyTool: MCPTool {
-    static let complaint = "the store is closed"
     static let name = Grumpy.toolName
-    static let description = "Answers isError, carrying a payload a careless client would decode."
+    static let description = ExampleTool.grumpy.summary
     static let inputSchema = MCPToolDescriptor.emptyObjectSchema
 
     func handle(_: JSONValue?, context _: MCPContext) async throws -> JSONValue {
         .object([
             "isError": .bool(true),
-            "content": .array([.object(["type": .string("text"), "text": .string(Self.complaint)])]),
+            "content": .array([.object(["type": .string("text"), "text": .string(Complaint.storeClosed.rawValue)])]),
             "structuredContent": .object(["echoed": .array([.string("ghost")]), "count": .integer(7)]),
         ])
     }
@@ -98,12 +119,12 @@ private enum Half: MCPToolContract {
     typealias Input = MCPNoInput
     typealias Output = EchoOutput
 
-    static let toolName = "half"
+    static let toolName = ExampleTool.half.rawValue
 }
 
 private struct HalfTool: MCPTool {
     static let name = Half.toolName
-    static let description = "Answers an output missing a required field."
+    static let description = ExampleTool.half.summary
     static let inputSchema = MCPToolDescriptor.emptyObjectSchema
 
     func handle(_: JSONValue?, context _: MCPContext) async throws -> JSONValue {
@@ -130,7 +151,7 @@ private enum Explode: MCPToolContract {
     typealias Input = UnencodableInput
     typealias Output = EchoOutput
 
-    static let toolName = "explode"
+    static let toolName = ExampleTool.explode.rawValue
 }
 
 // MARK: - A tool whose output is a list, so there is no structured content
@@ -139,13 +160,13 @@ private enum Listing: MCPToolContract {
     typealias Input = MCPNoInput
     typealias Output = [String]
 
-    static let toolName = "listing"
+    static let toolName = ExampleTool.listing.rawValue
 }
 
 private struct ListingTool: MCPContractTool {
     typealias Contract = Listing
 
-    static let description = "Answers a list."
+    static let description = ExampleTool.listing.summary
 
     func run(_: MCPNoInput, context _: MCPContext) async throws -> TypedToolReply<[String]> {
         TypedToolReply(summary: "2 items", output: ["a", "b"])
@@ -324,7 +345,7 @@ struct MCPToolContractTests {
     func isErrorIsThrownNotDecoded() async throws {
         for client in Self.clients() {
             await #expect(
-                throws: MCPToolCallError.toolReportedError(tool: "grumpy", message: GrumpyTool.complaint),
+                throws: MCPToolCallError.toolReportedError(tool: "grumpy", message: Complaint.storeClosed.rawValue),
                 "\(client.id) decoded an answer it was told was an error"
             ) {
                 try await client.call(Grumpy.self)
@@ -389,7 +410,7 @@ struct MCPToolContractTests {
     func theThreeFailuresAreDistinct() {
         let failures: [MCPToolCallError] = [
             .inputNotEncodable(tool: "explode", field: "ratio", reason: "not a number"),
-            .toolReportedError(tool: "grumpy", message: GrumpyTool.complaint),
+            .toolReportedError(tool: "grumpy", message: Complaint.storeClosed.rawValue),
             .outputNotDecodable(tool: "half", field: "count", reason: "absent"),
         ]
         #expect(Set(failures.map(\.tool)) == ["explode", "grumpy", "half"])
