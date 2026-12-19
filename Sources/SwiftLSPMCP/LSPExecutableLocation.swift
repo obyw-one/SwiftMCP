@@ -1,6 +1,10 @@
 import CoreKit
 import Foundation
 
+#if os(macOS)
+    import ShellKit
+#endif
+
 // MARK: - LSPEnvKey
 
 /// The environment variables this lookup reads. A name is a case here, never a literal at a call site, so a
@@ -135,25 +139,9 @@ public struct LSPExecutableLocation: Sendable {
     /// `nil` off macOS, when xcrun is absent, or when it fails — every one of which is a reason to keep looking.
     public static let xcrunLookup: @Sendable () -> String? = {
         #if os(macOS)
-            let process = Process()
-            process.executableURL = URL(filePath: NSOpenStepRootDirectory(), directoryHint: .isDirectory)
-                .appending(path: "usr", directoryHint: .isDirectory)
-                .appending(path: "bin", directoryHint: .isDirectory)
-                .appending(path: "xcrun", directoryHint: .notDirectory)
-            process.arguments = ["--find", "sourcekit-lsp"]
-            let output = Pipe()
-            process.standardOutput = output
-            process.standardError = FileHandle.nullDevice
-            do {
-                try process.run()
-            } catch {
-                return nil
-            }
-            let data = output.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            guard process.terminationStatus == 0, let output = String(bytes: data, encoding: .utf8) else { return nil }
-            let path = output.trimmingCharacters(in: .whitespacesAndNewlines)
-            return path.isEmpty ? nil : path
+            guard let result = try? TimedShellExecutor.runBlocking(["xcrun", "--find", "sourcekit-lsp"]), result.exitCode == 0
+            else { return nil }
+            return result.stdoutString.isEmpty ? nil : result.stdoutString
         #else
             nil
         #endif

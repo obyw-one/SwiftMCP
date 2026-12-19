@@ -229,7 +229,7 @@ let package = Package(
             name: "SwiftLSPMCP",
             dependencies: [
                 "SwiftMCPCore",
-                .product(name: "ShellKit", package: "ShellKit"),
+                .product(name: "ShellKit", package: "ShellKit", condition: .when(platforms: [.macOS, .linux])),
                 .product(name: "CoreKit", package: "CoreKit"),
             ]
         ),
