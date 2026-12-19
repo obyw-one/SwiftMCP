@@ -76,6 +76,7 @@ opt_in_rules:
 included:
   - Sources
   - Tests
+  - Package.swift
 
 excluded:
   - .build

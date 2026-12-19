@@ -1,7 +1,10 @@
 import CoreKit
 import Foundation
-import ShellKit
 import SwiftMCPCore
+
+#if os(macOS) || os(Linux)
+    import ShellKit
+#endif
 
 /// Language Server Protocol method names: LSP shares JSON-RPC's envelope and keeps its own method namespace.
 enum LSPMethod: String, CaseIterable, Sendable {
@@ -123,10 +126,13 @@ public enum LSPClientError: Error, Sendable, Equatable {
 
 // MARK: - SourceKitLSPClient
 
+#if os(macOS) || os(Linux)
+
 /// Production LSP client that communicates with sourcekit-lsp via JSON-RPC over stdin/stdout.
 ///
 /// Lazy initialization: the sourcekit-lsp process is started on first query (BR-05).
 /// Sandboxed: all file paths must be within the project root (no ~/.ssh, ~/.aws).
+/// macOS and Linux only: the server is a child process, which the other platforms cannot start.
 public actor SourceKitLSPClient: LSPClientProtocol {
 
     /// Path to the sourcekit-lsp executable.
@@ -318,3 +324,4 @@ public actor SourceKitLSPClient: LSPClientProtocol {
         try process.sendLine(Data(header.utf8) + data)
     }
 }
+#endif

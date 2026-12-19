@@ -1,7 +1,7 @@
+import struct CoreKit.DoctorFinding
 import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
-import struct CoreKit.DoctorFinding
 import Logging
 import SwiftMCPCore
 
@@ -60,7 +60,7 @@ public actor MCPServer {
     public init(
         name: String,
         version: String,
-        protocolVersion: String = "2024-11-05",
+        protocolVersion: String = MCPProtocolRevision.default.rawValue,
         instructions: String? = nil,
         callPolicy: ToolCallPolicy = .passthrough,
         outputRenderer: any MCPOutputRendering = CompactJSONOutput()
@@ -657,3 +657,6 @@ public actor MCPServer {
 public enum RegistrationError: Error, Sendable {
     case duplicateTool(name: String)
 }
+
+/// The transport seam: `MCPServer` already answers one message at a time, which is all a transport needs.
+extension MCPServer: MCPMessageHandling {}

@@ -3,6 +3,7 @@ import SwiftLSPMCP
 import SwiftMCPCore
 import SwiftMCPServer
 
+#if os(macOS) || os(Linux)
 /// The language server as a stdio MCP server: `swift-lsp-mcp [--project-root <path>] [--sourcekit-lsp <path>]`.
 @main
 struct SwiftLSPMCPMain {
@@ -34,3 +35,10 @@ struct SwiftLSPMCPMain {
         return arguments[index + 1]
     }
 }
+#else
+/// Keeps the package buildable where a language server cannot be started.
+@main
+struct SwiftLSPMCPMain {
+    static func main() {}
+}
+#endif

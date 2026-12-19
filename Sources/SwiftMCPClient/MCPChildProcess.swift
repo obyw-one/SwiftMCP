@@ -1,3 +1,6 @@
+// WHY: iOS, tvOS and visionOS have no process API, so this file compiles on macOS and Linux only.
+#if os(macOS) || os(Linux)
+
 import CoreKit
 import Foundation
 import Logging
@@ -13,6 +16,8 @@ public final class MCPChildProcess: Sendable {
     public let pid: Int32
     public let replies: MCPLineMailbox
     private let stdinWriter: FileHandle
+    /// Held until this child is released: a reader freed earlier takes the end-of-output event with it.
+    private let stdoutReader: FileHandle
     private let stderrReader: FileHandle
     private let stopRequest: ProcessStopRequest
     private let completion: Task<Int32?, Never>
@@ -28,6 +33,7 @@ public final class MCPChildProcess: Sendable {
         pid: Int32,
         replies: MCPLineMailbox,
         stdinWriter: FileHandle,
+        stdoutReader: FileHandle,
         stderrReader: FileHandle,
         stopRequest: ProcessStopRequest,
         completion: Task<Int32?, Never>,
@@ -38,6 +44,7 @@ public final class MCPChildProcess: Sendable {
         self.pid = pid
         self.replies = replies
         self.stdinWriter = stdinWriter
+        self.stdoutReader = stdoutReader
         self.stderrReader = stderrReader
         self.stopRequest = stopRequest
         self.completion = completion
@@ -117,6 +124,7 @@ public final class MCPChildProcess: Sendable {
             pid: try outcome.get(),
             replies: replies,
             stdinWriter: stdin.fileHandleForWriting,
+            stdoutReader: stdout.fileHandleForReading,
             stderrReader: stderr.fileHandleForReading,
             stopRequest: stopRequest,
             completion: completion,
@@ -206,3 +214,5 @@ final class LockedStateBox<Value: Sendable>: Sendable {
         value = LockedState(initial)
     }
 }
+
+#endif
