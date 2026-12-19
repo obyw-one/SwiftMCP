@@ -191,6 +191,8 @@ struct MCPProtocolRevisionLadderTests {
             "2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28",
         ])
         #expect(MCPProtocolRevision.allCases.last == .v2026_07_28)
+        // WHY: the ladder lists what is PUBLISHED; the policy's set lists what is SERVED, and is narrower.
+        #expect(!StreamableHTTPPolicy.defaultSupportedRevisions.contains(.v2026_07_28))
     }
 
     @Test("T-21a Streamable HTTP starts at 2025-03-26 and never turns off again")
@@ -201,11 +203,42 @@ struct MCPProtocolRevisionLadderTests {
         }
     }
 
-    @Test("T-21b the session header stops at 2026-07-28, whose core is stateless")
-    func sessionHeaderEndsAtTheStatelessCore() {
-        for revision in MCPProtocolRevision.allCases where revision < .v2026_07_28 {
-            #expect(revision.usesSessionHeader, "\(revision.rawValue) negotiates a session")
+}
+
+// MARK: - T-22: a revision we do not implement is refused, over real HTTP
+
+@Suite("unsupported revision over HTTP")
+struct UnsupportedRevisionOverHTTPTests {
+    @Test("T-22 a 2026-07-28 client is refused 426 naming what the server serves, not 400 for a missing session")
+    func statelessRevisionIsRefusedCleanly() async throws {
+        // WHY: the default OriginPolicy refuses every origin, so without this the answer is 403, not the 426.
+        let policy = StreamableHTTPPolicy(origins: OriginPolicy(allowed: ["http://127.0.0.1"]))
+        let server = StreamableHTTPServer(router: StreamableRouter(policy: policy))
+        let running = try await server.start(on: BindPolicy(port: 0))
+        defer { Task { try? await running.shutdown() } }
+
+        var request = URLRequest(url: try #require(URL(string: "http://127.0.0.1:\(running.port)/mcp")))
+        request.httpMethod = "POST"
+        request.setValue("http://127.0.0.1", forHTTPHeaderField: "Origin")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(MCPProtocolRevision.v2026_07_28.rawValue, forHTTPHeaderField: "MCP-Protocol-Version")
+        request.httpBody = Data(#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#.utf8)
+
+        let (body, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+        #expect(status == 426, "a revision the server does not implement must be refused 426, not 403 or 400")
+
+        let text = try #require(String(bytes: body, encoding: .utf8), "the refusal body must be UTF-8 text")
+        #expect(text.contains("2026-07-28"), "the refusal must name the revision it rejected")
+        #expect(text.contains("2025-03-26"), "the refusal must name what the server does serve")
+        print("T-22 refusal: status \(status), body \(text)")
+    }
+
+    @Test("T-22a every supported revision passes the version check")
+    func supportedRevisionsPass() throws {
+        let policy = StreamableHTTPPolicy()
+        for revision in policy.supportedRevisions {
+            #expect(throws: Never.self) { try policy.checkRevision(revision.rawValue) }
         }
-        #expect(!MCPProtocolRevision.v2026_07_28.usesSessionHeader)
     }
 }

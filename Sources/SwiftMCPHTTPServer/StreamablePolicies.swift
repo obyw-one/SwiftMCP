@@ -54,11 +54,29 @@ public struct StreamableHTTPPolicy: Sendable {
     public let origins: OriginPolicy
     public let bind: BindPolicy
     public let revision: MCPProtocolRevision
+    /// The revisions this server IMPLEMENTS, which is narrower than the revisions that exist.
+    ///
+    /// Every member here negotiates a session through `initialize` and carries it in `Mcp-Session-Id`, which is
+    /// what `SessionTable` and `action(for:)` are built on. 2026-07-28 is deliberately ABSENT: its core is
+    /// stateless and nothing here implements that, so admitting it would promise a transport the server does not
+    /// have. Declaring the set is what keeps `MCPProtocolRevision`'s ladder — which lists every PUBLISHED
+    /// revision — from being read as a list of what is served.
+    public let supportedRevisions: Set<MCPProtocolRevision>
 
-    public init(origins: OriginPolicy = OriginPolicy(), bind: BindPolicy = BindPolicy(), revision: MCPProtocolRevision = .v2025_03_26) {
+    public static let defaultSupportedRevisions: Set<MCPProtocolRevision> = [
+        .v2025_03_26, .v2025_06_18, .v2025_11_25,
+    ]
+
+    public init(
+        origins: OriginPolicy = OriginPolicy(),
+        bind: BindPolicy = BindPolicy(),
+        revision: MCPProtocolRevision = .v2025_03_26,
+        supportedRevisions: Set<MCPProtocolRevision> = StreamableHTTPPolicy.defaultSupportedRevisions
+    ) {
         self.origins = origins
         self.bind = bind
         self.revision = revision
+        self.supportedRevisions = supportedRevisions
     }
 
     /// SSE when the client accepts it, JSON otherwise. An `Accept` naming both is answered with a stream, because
@@ -67,12 +85,25 @@ public struct StreamableHTTPPolicy: Sendable {
         (accept ?? "").lowercased().contains("text/event-stream") ? .eventStream : .json
     }
 
-    /// The revision the client asked for must support this transport.
+    /// The revision the client asked for must be one this server IMPLEMENTS, not merely one that has the
+    /// transport.
+    ///
+    /// Asking only `supportsStreamableHTTP` admitted 2026-07-28, whose core is stateless: the client then got as
+    /// far as `action(for:)` and was refused for having no `Mcp-Session-Id` — a header its own revision deletes.
+    /// Passing the version check and then being rejected for conforming to the version is worse than a clean
+    /// refusal, because the client cannot tell which of the two answers to believe.
     public func checkRevision(_ requested: String?) throws(StreamableRefusal) {
         guard let requested, !requested.isEmpty else { return }
         guard let parsed = MCPProtocolRevision(rawValue: requested), parsed.supportsStreamableHTTP else {
             throw .revisionTooOld(requested)
         }
+        guard supportedRevisions.contains(parsed) else {
+            throw .revisionUnsupported(requested, supported: Self.sorted(supportedRevisions).map(\.rawValue))
+        }
+    }
+
+    static func sorted(_ revisions: Set<MCPProtocolRevision>) -> [MCPProtocolRevision] {
+        MCPProtocolRevision.allCases.filter { revisions.contains($0) }
     }
 
     /// `Last-Event-ID` as an integer, ignoring a header that is not one.

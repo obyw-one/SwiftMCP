@@ -69,7 +69,7 @@ public struct StreamableRouter: Sendable {
         switch refusal {
         case .foreignOrigin: return 403
         case .sessionRequired, .unknownSession, .sessionEvicted: return 404
-        case .revisionTooOld: return 426
+        case .revisionTooOld, .revisionUnsupported: return 426
         case .plainBindNotLoopback: return 500
         }
     }
@@ -81,6 +81,8 @@ public struct StreamableRouter: Sendable {
         case .unknownSession(let id): return "unknown session \(id)"
         case .sessionEvicted(let id, let why): return "session \(id) was evicted: \(why.rawValue)"
         case .revisionTooOld(let revision): return "revision \(revision) has no Streamable HTTP"
+        case .revisionUnsupported(let revision, let supported):
+            return "revision \(revision) is not implemented by this server; it serves \(supported.joined(separator: ", "))"
         case .plainBindNotLoopback(let host): return "plain HTTP may not bind \(host)"
         }
     }

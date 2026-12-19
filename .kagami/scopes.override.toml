@@ -113,7 +113,7 @@ package_path = "."
 test_target_name = "SwiftMCPStreamableServerTests"
 type_patterns = ["SwiftMCPStreamableServerTests"]
 test_file_patterns = ["**/SwiftMCPStreamableServerTests/**/*.swift"]
-expected_test_min = 10
+expected_test_min = 14
 timeout_seconds = 600
 description = "Streamable HTTP: JSON or SSE, a session id after initialize, event ids with Last-Event-ID replay, foreign Origin refused, loopback-or-TLS bind, bounded tables with typed eviction"
 

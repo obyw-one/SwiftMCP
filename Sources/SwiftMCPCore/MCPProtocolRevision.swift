@@ -22,11 +22,6 @@ public enum MCPProtocolRevision: String, Sendable, Equatable, CaseIterable, Comp
     /// Whether a client speaking this revision can use the Streamable HTTP transport.
     public var supportsStreamableHTTP: Bool { self >= .v2025_03_26 }
 
-    /// Whether this revision carries a server-assigned session, negotiated by `initialize` and carried in
-    /// `Mcp-Session-Id`. False from 2026-07-28, whose core is stateless: a server that still demands a session
-    /// id there is refusing a conforming client, so the session table must not be consulted for these.
-    public var usesSessionHeader: Bool { self < .v2026_07_28 }
-
     /// What a server advertises when nothing else is configured: the oldest revision, so an existing client keeps
     /// working. A transport that needs more says so itself.
     public static let `default`: MCPProtocolRevision = .v2024_11_05

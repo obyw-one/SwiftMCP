@@ -22,6 +22,9 @@ public enum StreamableRefusal: Error, Sendable, Equatable {
     case sessionEvicted(String, SessionEviction)
     case foreignOrigin(String)
     case revisionTooOld(String)
+    /// The revision carries Streamable HTTP but this server does not implement it. Carries what IS implemented,
+    /// so the client is told what to ask for instead of being left to guess.
+    case revisionUnsupported(String, supported: [String])
     case plainBindNotLoopback(String)
 }
 
