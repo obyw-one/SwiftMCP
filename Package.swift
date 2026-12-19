@@ -19,6 +19,8 @@ let package = Package(
     products: [
         .library(name: "SwiftMCPCore", targets: ["SwiftMCPCore"]),
         .library(name: "SwiftMCPHTTPServer", targets: ["SwiftMCPHTTPServer"]),
+        .library(name: "SwiftMCPHTTPClientApple", targets: ["SwiftMCPHTTPClientApple"]),
+        .library(name: "SwiftMCPHTTPClientNIO", targets: ["SwiftMCPHTTPClientNIO"]),
         .library(name: "SwiftMCPServer", targets: ["SwiftMCPServer"]),
         .library(name: "SwiftMCPTesting", targets: ["SwiftMCPTesting"]),
         .library(name: "SwiftMCPConfig", targets: ["SwiftMCPConfig"]),
@@ -140,7 +142,26 @@ let package = Package(
 
         // MARK: - Tests
         .testTarget(name: "SwiftMCPPlatformsTests", dependencies: ["SwiftMCPCore"]),
+        // WHY: URLSession is present on every Apple platform, so the client half reaches tvOS and visionOS.
+        .target(
+            name: "SwiftMCPHTTPClientApple",
+            dependencies: ["SwiftMCPCore"]
+        ),
+        // WHY: the Linux client rides the substrate the streaming probe measured.
+        .target(
+            name: "SwiftMCPHTTPClientNIO",
+            dependencies: [
+                "SwiftMCPCore",
+                .product(name: "AsyncHTTPClient", package: "async-http-client", condition: .when(platforms: [.macOS, .linux])),
+                .product(name: "NIOCore", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
+                .product(name: "NIOHTTP1", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
+            ]
+        ),
         .testTarget(name: "SwiftMCPStreamableServerTests", dependencies: ["SwiftMCPHTTPServer"]),
+        .testTarget(
+            name: "SwiftMCPStreamableClientTests",
+            dependencies: ["SwiftMCPHTTPClientApple", "SwiftMCPHTTPClientNIO", "SwiftMCPHTTPServer"]
+        ),
 
         .testTarget(
             name: "SwiftMCPCoreTests",

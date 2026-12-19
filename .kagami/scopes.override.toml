@@ -114,3 +114,15 @@ test_file_patterns = ["**/SwiftMCPStreamableServerTests/**/*.swift"]
 expected_test_min = 10
 timeout_seconds = 600
 description = "Streamable HTTP: JSON or SSE, a session id after initialize, event ids with Last-Event-ID replay, foreign Origin refused, loopback-or-TLS bind, bounded tables with typed eviction"
+
+[[scopes]]
+# SwiftMCPStreamableClient — W4 of spec f8a3c2d9
+name = "SwiftMCPStreamableClient"
+language = "swift"
+package_path = "."
+test_target_name = "SwiftMCPStreamableClientTests"
+type_patterns = ["SwiftMCPStreamableClientTests"]
+test_file_patterns = ["**/SwiftMCPStreamableClientTests/**/*.swift"]
+expected_test_min = 8
+timeout_seconds = 900
+description = "One conformance suite over both Streamable HTTP clients: a live round trip against the W3 server, resume without re-sending, bounded back-off with injected jitter, and a typed replay gap"
