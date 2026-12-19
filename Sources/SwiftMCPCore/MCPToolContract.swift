@@ -4,48 +4,62 @@ import Foundation
 
 // MARK: - MCPToolContract
 
-/// One tool declared once for both sides of the wire: its name, the input a call carries, and the output its
-/// answer holds.
+/// One call of one tool, declared once for both sides of the wire: the value holds the arguments, the type names
+/// the tool and the output its answer holds.
 ///
-/// A server conforms a tool to ``MCPContractTool`` so its advertised schema and its handler read this one
-/// declaration; a client calls the same contract on any ``MCPToolClient`` and receives ``Output`` already typed.
-/// Neither side spells the tool's name, and a renamed tool is a compile error at every call site rather than a
-/// `tools/call` that answers "unknown tool" at run time.
+/// A client hands the value to ``MCPToolClient/call(_:)`` and receives ``Output``. A server's ``MCPContractTool``
+/// takes the same type as its input, so its name, its schema and its decoding read this one declaration.
 ///
-/// A contract is a name and two models. It names no server, no transport and no product: the contracts of a
-/// particular server live in that server's own package, and this protocol is what they conform to.
-public protocol MCPToolContract: Sendable {
-
-    /// What a call carries. `Encodable` because the client writes it; a tool that also serves this contract
-    /// makes it an ``MCPToolInput`` so the server derives its schema from the same declaration.
-    associatedtype Input: Encodable & Sendable
+/// The contracts of a particular server live in that server's own package: this protocol names no server and no
+/// transport.
+public protocol MCPToolContract: MCPToolInput, Encodable {
 
     /// What the answer holds, decoded.
     associatedtype Output: Decodable & Sendable
 
-    /// The name `tools/list` reports and `tools/call` names.
-    static var toolName: String { get }
+    /// The server's closed list of tools, an enum whose raw values are the wire names. A `String` does not
+    /// conform, so a contract cannot name a tool its server does not list.
+    associatedtype ToolName: RawRepresentable & Sendable where ToolName.RawValue == String
+
+    /// The case of ``ToolName`` this contract calls.
+    static var toolName: ToolName { get }
+}
+
+// MARK: - MCPNoArgumentContract
+
+/// The contract of a tool that takes no argument: only its name and its output are left to declare.
+public protocol MCPNoArgumentContract: MCPToolContract where CodingKeys == MCPNoInput.CodingKeys {
+    init()
+}
+
+extension MCPNoArgumentContract {
+    public init(from _: any Decoder) throws { self.init() }
+
+    /// The empty JSON object.
+    public func encode(to encoder: any Encoder) throws {
+        _ = encoder.container(keyedBy: CodingKeys.self)
+    }
 }
 
 // MARK: - The wire, in both directions
 
 extension MCPToolContract {
 
-    /// `input` as the `arguments` object of a `tools/call`.
+    /// This call as the `arguments` object of a `tools/call`.
     ///
     /// Throws ``MCPToolCallError/inputNotEncodable(tool:field:reason:)`` or
     /// ``MCPToolCallError/inputNotAnObject(tool:input:)`` rather than sending a bag that lost a field: a write
     /// tool called with silently dropped arguments is a save that looks like it happened.
-    public static func arguments(_ input: Input) throws(MCPToolCallError) -> JSONValue {
+    public func arguments() throws(MCPToolCallError) -> JSONValue {
         let data: Data
         do {
-            data = try JSONCodec().encode(input)
+            data = try JSONCodec().encode(self)
         } catch {
             let refusal = Self.refusal(from: error)
-            throw .inputNotEncodable(tool: toolName, field: refusal.field, reason: refusal.reason)
+            throw .inputNotEncodable(tool: Self.toolName.rawValue, field: refusal.field, reason: refusal.reason)
         }
         guard let value = try? JSONCodec().decode(JSONValue.self, from: data), case .object = value else {
-            throw .inputNotAnObject(tool: toolName, input: String(describing: Input.self))
+            throw .inputNotAnObject(tool: Self.toolName.rawValue, input: String(describing: Self.self))
         }
         return value
     }
@@ -61,21 +75,21 @@ extension MCPToolContract {
     /// summary line in front of it does not hide it.
     public static func output(from answer: JSONValue) throws(MCPToolCallError) -> Output {
         guard answer["isError"]?.boolValue != true else {
-            throw .toolReportedError(tool: toolName, message: Self.message(in: answer))
+            throw .toolReportedError(tool: toolName.rawValue, message: Self.message(in: answer))
         }
         if let structured = answer["structuredContent"] {
             return try Self.decode(structured)
         }
         guard let text = Self.firstText(in: answer) else {
             throw .answerCarriesNoOutput(
-                tool: toolName, reason: "it carries neither structuredContent nor a text content block")
+                tool: toolName.rawValue, reason: "it carries neither structuredContent nor a text content block")
         }
         return try Self.decode(json: text)
     }
 
     private static func decode(_ payload: JSONValue) throws(MCPToolCallError) -> Output {
         guard let data = try? JSONCodec().encode(payload) else {
-            throw .answerCarriesNoOutput(tool: toolName, reason: "its structured content cannot be written back as JSON")
+            throw .answerCarriesNoOutput(tool: toolName.rawValue, reason: "its structured content cannot be written back as JSON")
         }
         return try Self.decode(data)
     }
@@ -89,16 +103,16 @@ extension MCPToolContract {
                 first = first ?? error
             }
         }
-        throw first ?? .answerCarriesNoOutput(tool: toolName, reason: "its text content holds no JSON")
+        throw first ?? .answerCarriesNoOutput(tool: toolName.rawValue, reason: "its text content holds no JSON")
     }
 
     private static func decode(_ data: Data) throws(MCPToolCallError) -> Output {
         do {
             return try JSONCodec().decode(Output.self, from: data)
         } catch let error as DecodingError {
-            throw .outputNotDecodable(tool: toolName, field: Self.field(of: error), reason: Self.reason(of: error))
+            throw .outputNotDecodable(tool: toolName.rawValue, field: Self.field(of: error), reason: Self.reason(of: error))
         } catch {
-            throw .outputNotDecodable(tool: toolName, field: String(describing: Output.self), reason: "\(error)")
+            throw .outputNotDecodable(tool: toolName.rawValue, field: String(describing: Output.self), reason: "\(error)")
         }
     }
 
@@ -124,9 +138,9 @@ extension MCPToolContract {
 
     private static func refusal(from error: any Error) -> (field: String, reason: String) {
         guard case .invalidValue(_, let context) = error as? EncodingError else {
-            return (String(describing: Input.self), "\(error)")
+            return (String(describing: Self.self), "\(error)")
         }
-        return (Self.name(of: context.codingPath, fallback: String(describing: Input.self)), context.debugDescription)
+        return (Self.name(of: context.codingPath, fallback: String(describing: Self.self)), context.debugDescription)
     }
 
     private static func field(of error: DecodingError) -> String {
@@ -154,15 +168,5 @@ extension MCPToolContract {
     private static func name(of path: [any CodingKey], fallback: String) -> String {
         let names = path.map(\.stringValue).filter { !$0.isEmpty }
         return names.isEmpty ? fallback : names.joined(separator: ".")
-    }
-}
-
-// MARK: - The empty input on the wire
-
-extension MCPNoInput: Encodable {
-
-    /// The empty JSON object, so a tool that takes no argument has a contract like any other.
-    public func encode(to encoder: any Encoder) throws {
-        _ = encoder.container(keyedBy: CodingKeys.self)
     }
 }

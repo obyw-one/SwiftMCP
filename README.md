@@ -80,13 +80,24 @@ struct MyMCPServer {
 
 ### 3. One contract, both sides
 
-A tool is declared once, as an `MCPToolContract`: its wire name, the input a call carries and the output its answer
-holds. The server conforms a tool to it, and every client calls the same type.
+A tool is declared once, as an `MCPToolContract`. The struct is the call: its properties are the arguments, its
+`Output` is the answer. The tool's name is a case of the server's own list, so a contract cannot name a tool the server
+does not have.
 
 ```swift
 import SwiftMCPCore
 
-struct SaveNoteInput: MCPToolInput, Encodable {
+enum NotesTool: String, CaseIterable {
+    case saveNote = "save_note"
+}
+
+struct SaveNote: MCPToolContract {
+    struct Output: Codable, Sendable {
+        let id: String
+    }
+
+    static let toolName = NotesTool.saveNote
+
     let content: String
 
     enum CodingKeys: String, CodingKey, MCPToolArgument {
@@ -95,43 +106,32 @@ struct SaveNoteInput: MCPToolInput, Encodable {
         var help: String { "The note content." }
     }
 }
-
-struct SaveNoteOutput: Codable, Sendable {
-    let id: String
-}
-
-enum SaveNote: MCPToolContract {
-    typealias Input = SaveNoteInput
-    typealias Output = SaveNoteOutput
-
-    static let toolName = "save_note"
-}
 ```
 
-The server side writes a `description` and a `run`; the name and the schema come from the contract:
+The client side sends that value on **any** `MCPToolClient` (an in-process registry, a child process over stdio, an HTTP
+server) and gets the output typed:
+
+```swift
+let note = try await client.call(SaveNote(content: "ship it"))
+print(note.id)
+```
+
+The server side takes the same type as its input. The name and the schema come from it:
 
 ```swift
 struct SaveNoteTool: MCPContractTool {
-    typealias Contract = SaveNote
-
     static let description = "Save a note to persistent storage"
 
     let store: NoteStore
 
-    func run(_ input: SaveNoteInput, context: MCPContext) async throws -> TypedToolReply<SaveNoteOutput> {
+    func run(_ input: SaveNote, context: MCPContext) async throws -> TypedToolReply<SaveNote.Output> {
         let id = try await store.save(input.content)
-        return TypedToolReply(summary: "Note saved", output: SaveNoteOutput(id: id))
+        return TypedToolReply(summary: "Note saved", output: SaveNote.Output(id: id))
     }
 }
 ```
 
-The client side calls that contract on **any** `MCPToolClient` — an in-process registry, a child process over
-stdio, an HTTP server — and gets the output typed:
-
-```swift
-let note = try await client.call(SaveNote.self, SaveNoteInput(content: "ship it"))
-print(note.id)
-```
+A tool that takes no argument conforms to `MCPNoArgumentContract` and declares only its name and its `Output`.
 
 Three failures are three errors, each naming the tool, because a caller treats them differently:
 

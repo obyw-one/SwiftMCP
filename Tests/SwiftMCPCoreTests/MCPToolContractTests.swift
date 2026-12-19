@@ -30,7 +30,16 @@ private enum Complaint: String {
 
 // MARK: - The contract under test
 
-private struct EchoInput: MCPToolInput, Encodable {
+private struct Repeated: Codable, Sendable, Equatable {
+    let echoed: [String]
+    let count: Int
+}
+
+private struct Echo: MCPToolContract {
+    typealias Output = Repeated
+
+    static let toolName = ExampleTool.echo
+
     let message: String
     let times: Int?
 
@@ -46,33 +55,23 @@ private struct EchoInput: MCPToolInput, Encodable {
     }
 }
 
-private struct EchoOutput: Codable, Sendable, Equatable {
-    let echoed: [String]
-    let count: Int
-}
-
-private enum Echo: MCPToolContract {
-    typealias Input = EchoInput
-    typealias Output = EchoOutput
-
-    static let toolName = ExampleTool.echo.rawValue
-}
-
 private struct EchoTool: MCPContractTool {
-    typealias Contract = Echo
-
     static let description = ExampleTool.echo.summary
 
-    func run(_ input: EchoInput, context _: MCPContext) async throws -> TypedToolReply<EchoOutput> {
+    func run(_ input: Echo, context _: MCPContext) async throws -> TypedToolReply<Repeated> {
         let times = input.times ?? 1
         let echoed = Array(repeating: input.message, count: times)
-        return TypedToolReply(summary: "echoed \(times)", output: EchoOutput(echoed: echoed, count: times))
+        return TypedToolReply(summary: "echoed \(times)", output: Repeated(echoed: echoed, count: times))
     }
 }
 
 // MARK: - A contract that drifted from the tool it names
 
-private struct DriftedInput: MCPToolInput, Encodable {
+private struct DriftedEcho: MCPToolContract {
+    typealias Output = Repeated
+
+    static let toolName = ExampleTool.echo
+
     let message: String
     let tymes: Int
 
@@ -83,24 +82,16 @@ private struct DriftedInput: MCPToolInput, Encodable {
     }
 }
 
-private enum DriftedEcho: MCPToolContract {
-    typealias Input = DriftedInput
-    typealias Output = EchoOutput
-
-    static let toolName = Echo.toolName
-}
-
 // MARK: - A tool that reports an error, with a payload that would decode
 
-private enum Grumpy: MCPToolContract {
-    typealias Input = MCPNoInput
-    typealias Output = EchoOutput
+private struct Grumpy: MCPNoArgumentContract {
+    typealias Output = Repeated
 
-    static let toolName = ExampleTool.grumpy.rawValue
+    static let toolName = ExampleTool.grumpy
 }
 
 private struct GrumpyTool: MCPTool {
-    static let name = Grumpy.toolName
+    static let name = Grumpy.toolName.rawValue
     static let description = ExampleTool.grumpy.summary
     static let inputSchema = MCPToolDescriptor.emptyObjectSchema
 
@@ -115,15 +106,14 @@ private struct GrumpyTool: MCPTool {
 
 // MARK: - A tool that answers without a required field
 
-private enum Half: MCPToolContract {
-    typealias Input = MCPNoInput
-    typealias Output = EchoOutput
+private struct Half: MCPNoArgumentContract {
+    typealias Output = Repeated
 
-    static let toolName = ExampleTool.half.rawValue
+    static let toolName = ExampleTool.half
 }
 
 private struct HalfTool: MCPTool {
-    static let name = Half.toolName
+    static let name = Half.toolName.rawValue
     static let description = ExampleTool.half.summary
     static let inputSchema = MCPToolDescriptor.emptyObjectSchema
 
@@ -137,7 +127,11 @@ private struct HalfTool: MCPTool {
 
 // MARK: - An input that cannot be encoded
 
-private struct UnencodableInput: MCPToolInput, Encodable {
+private struct Explode: MCPToolContract {
+    typealias Output = Repeated
+
+    static let toolName = ExampleTool.explode
+
     let ratio: Double
 
     enum CodingKeys: String, CodingKey, MCPToolArgument {
@@ -147,28 +141,18 @@ private struct UnencodableInput: MCPToolInput, Encodable {
     }
 }
 
-private enum Explode: MCPToolContract {
-    typealias Input = UnencodableInput
-    typealias Output = EchoOutput
-
-    static let toolName = ExampleTool.explode.rawValue
-}
-
 // MARK: - A tool whose output is a list, so there is no structured content
 
-private enum Listing: MCPToolContract {
-    typealias Input = MCPNoInput
+private struct Listing: MCPNoArgumentContract {
     typealias Output = [String]
 
-    static let toolName = ExampleTool.listing.rawValue
+    static let toolName = ExampleTool.listing
 }
 
 private struct ListingTool: MCPContractTool {
-    typealias Contract = Listing
-
     static let description = ExampleTool.listing.summary
 
-    func run(_: MCPNoInput, context _: MCPContext) async throws -> TypedToolReply<[String]> {
+    func run(_: Listing, context _: MCPContext) async throws -> TypedToolReply<[String]> {
         TypedToolReply(summary: "2 items", output: ["a", "b"])
     }
 }
@@ -294,12 +278,12 @@ struct MCPToolContractTests {
 
     @Test("T-MC-02 the tool's wire name is the contract's, so neither side spells it")
     func nameComesFromTheContract() async throws {
-        #expect(EchoTool.name == Echo.toolName)
+        #expect(EchoTool.name == Echo.toolName.rawValue)
         #expect(MCPToolDescriptor(EchoTool.self).name == "echo")
 
         for client in Self.clients() {
             let advertised = try await client.listTools().map(\.name)
-            #expect(advertised.contains(Echo.toolName), "\(client.id) must advertise the contract's tool")
+            #expect(advertised.contains(Echo.toolName.rawValue), "\(client.id) must advertise the contract's tool")
         }
     }
 
@@ -315,28 +299,28 @@ struct MCPToolContractTests {
     @Test("T-MC-02 the contract round-trips its input and output through every client")
     func roundTripsThroughEveryClient() async throws {
         for client in Self.clients() {
-            let output = try await client.call(Echo.self, EchoInput(message: "hi", times: 3))
-            #expect(output == EchoOutput(echoed: ["hi", "hi", "hi"], count: 3), "\(client.id)")
+            let output = try await client.call(Echo(message: "hi", times: 3))
+            #expect(output == Repeated(echoed: ["hi", "hi", "hi"], count: 3), "\(client.id)")
 
-            let once = try await client.call(Echo.self, EchoInput(message: "solo", times: nil))
-            #expect(once == EchoOutput(echoed: ["solo"], count: 1), "\(client.id) must drop an absent optional")
+            let once = try await client.call(Echo(message: "solo", times: nil))
+            #expect(once == Repeated(echoed: ["solo"], count: 1), "\(client.id) must drop an absent optional")
         }
     }
 
     @Test("T-MC-02 an output that is not an object is read out of the answer's text, through every client")
     func roundTripsAListOutput() async throws {
         for client in Self.clients() {
-            #expect(try await client.call(Listing.self) == ["a", "b"], "\(client.id)")
+            #expect(try await client.call(Listing()) == ["a", "b"], "\(client.id)")
         }
     }
 
     @Test("T-MC-02 the input becomes the tools/call arguments object, with the absent optional dropped")
     func inputBecomesTheArgumentsObject() throws {
         #expect(
-            try Echo.arguments(EchoInput(message: "hi", times: 2))
+            try Echo(message: "hi", times: 2).arguments()
                 == .object(["message": .string("hi"), "times": .integer(2)]))
-        #expect(try Echo.arguments(EchoInput(message: "hi", times: nil)) == .object(["message": .string("hi")]))
-        #expect(try Grumpy.arguments(MCPNoInput()) == .object([:]), "a tool with no argument sends an empty object")
+        #expect(try Echo(message: "hi", times: nil).arguments() == .object(["message": .string("hi")]))
+        #expect(try Grumpy().arguments() == .object([:]), "a tool with no argument sends an empty object")
     }
 
     // MARK: - T-MC-03
@@ -348,7 +332,7 @@ struct MCPToolContractTests {
                 throws: MCPToolCallError.toolReportedError(tool: "grumpy", message: Complaint.storeClosed.rawValue),
                 "\(client.id) decoded an answer it was told was an error"
             ) {
-                try await client.call(Grumpy.self)
+                try await client.call(Grumpy())
             }
         }
     }
@@ -357,7 +341,7 @@ struct MCPToolContractTests {
     func driftIsThrown() async throws {
         for client in Self.clients() {
             let error = await #expect(throws: MCPToolCallError.self) {
-                try await client.call(DriftedEcho.self, DriftedInput(message: "hi", tymes: 2))
+                try await client.call(DriftedEcho(message: "hi", tymes: 2))
             }
             guard case .toolReportedError(let tool, let message) = error else {
                 Issue.record("\(client.id): expected a reported error, got \(String(describing: error))")
@@ -374,7 +358,7 @@ struct MCPToolContractTests {
     func missingRequiredFieldIsNotADefault() async throws {
         for client in Self.clients() {
             let error = await #expect(throws: MCPToolCallError.self) {
-                try await client.call(Half.self)
+                try await client.call(Half())
             }
             guard case .outputNotDecodable(let tool, let field, _) = error else {
                 Issue.record("\(client.id): expected a decode failure, got \(String(describing: error))")
@@ -392,7 +376,7 @@ struct MCPToolContractTests {
         let client = HTTPClient(transport: LoopbackTransport(sent: sent))
 
         let error = await #expect(throws: MCPToolCallError.self) {
-            try await client.call(Explode.self, UnencodableInput(ratio: .infinity))
+            try await client.call(Explode(ratio: .infinity))
         }
 
         guard case .inputNotEncodable(let tool, let field, _) = error else {

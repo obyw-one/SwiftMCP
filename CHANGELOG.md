@@ -6,17 +6,15 @@ Additive. No public API is removed.
 
 ### Added: `MCPToolContract`
 
-A tool declared once, for both sides of the wire: its name, a `Codable` input, a `Codable` output. It names no
-server and no transport, so the contracts of a particular server live in that server's own package.
+A tool declared once, for both sides of the wire. The struct is the call: its properties are the arguments, its
+`Output` is the answer, and its `toolName` is a case of the server's own enum, never a loose string. It names no server
+and no transport, so the contracts of a particular server live in that server's own package.
 
-- `MCPContractTool` is the server half: a `TypedMCPTool` whose name, input and output are the contract's. Only
-  `description` and `run(_:context:)` are left to write, and the advertised schema is still derived from the
-  input's `CodingKeys`, help included.
-- `MCPToolClient.call(_:_:)` is the client half: the same contract, on any client — an in-process registry, a
-  child process over stdio, an HTTP server — answering `Output` already typed. Neither side spells the tool's
-  name, so renaming a tool or changing a field is a compile error rather than a `tools/call` that fails at run
-  time.
-- `MCPNoInput` is now `Encodable`, so a tool that takes no argument has a contract like any other.
+- `MCPToolClient.call(_:)` is the client half: `client.call(SaveNote(content: "..."))` answers `SaveNote.Output`, on any
+  client (in process, stdio, HTTP).
+- `MCPContractTool` is the server half: a `TypedMCPTool` whose input is the contract. Only `description` and
+  `run(_:context:)` are left to write; the name and the advertised schema come from the contract.
+- `MCPNoArgumentContract` is the contract of a tool that takes no argument.
 
 ### Added: `MCPToolCallError`
 
