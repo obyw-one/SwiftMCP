@@ -50,17 +50,20 @@ struct SwiftMCPStreamableServerTests {
 
     @Test("T-16 events carry ids, and Last-Event-ID replays only what came after")
     func eventIDsAndReplay() async {
+        let session = SessionID()
         let log = ReplayLog()
-        let first = await log.append(Data("one".utf8))
-        let second = await log.append(Data("two".utf8))
-        let third = await log.append(Data("three".utf8))
+        let first = await log.append(Data("one".utf8), to: session)
+        let second = await log.append(Data("two".utf8), to: session)
+        let third = await log.append(Data("three".utf8), to: session)
         let issuedIDs: [Int] = [first.id, second.id, third.id]
         #expect(issuedIDs == [1, 2, 3], "the ids a stream hands out are consecutive from one")
 
-        let afterFirst = await log.events(after: 1)
+        let afterFirst = await log.events(for: session, after: 1)
         #expect(afterFirst?.map(\.id) == [2, 3])
-        #expect(await log.events(after: nil)?.count == 3)
-        #expect(await log.events(after: 3)?.isEmpty == true)
+        #expect(await log.events(for: session, after: nil)?.count == 3)
+        #expect(await log.events(for: session, after: 3)?.isEmpty == true)
+
+        #expect(await log.events(for: SessionID(), after: nil)?.isEmpty == true, "another session reads nothing")
 
         let policy = StreamableHTTPPolicy()
         #expect(policy.lastEventID(from: "2") == 2)
@@ -71,10 +74,11 @@ struct SwiftMCPStreamableServerTests {
 
     @Test("T-16a an id the log has dropped is answered with a fresh stream, not a silent gap")
     func droppedReplayIsReported() async {
+        let session = SessionID()
         let log = ReplayLog(capacity: 2, window: 300)
-        for text in ["a", "b", "c", "d"] { await log.append(Data(text.utf8)) }
+        for text in ["a", "b", "c", "d"] { await log.append(Data(text.utf8), to: session) }
         #expect(await log.count == 2, "the log stays bounded")
-        #expect(await log.events(after: 1) == nil, "an id older than the window cannot be served")
+        #expect(await log.events(for: session, after: 1) == nil, "an id older than the window cannot be served")
     }
 
     // MARK: - T-17

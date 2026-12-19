@@ -209,14 +209,14 @@ public final class StreamableHTTPHandler: ChannelInboundHandler {
             let sessionsForStream = sessions
             promiseTask(loop: loop) { () -> [ReplayableEvent] in
                 // WHY: a stream is a served request like any other; an unknown session may not open one.
-                if (try? await sessionsForStream.touch(presentedForStream.map(SessionID.init(value:)))) == nil {
+                guard let session = try? await sessionsForStream.touch(presentedForStream.map(SessionID.init(value:))) else {
                     return []
                 }
-                if let replayFrom, let held = await replay.events(after: replayFrom), !held.isEmpty {
+                if let replayFrom, let held = await replay.events(for: session, after: replayFrom), !held.isEmpty {
                     return held
                 }
                 guard let answer = await Self.answer(message, through: messages) else { return [] }
-                return [await replay.append(Data(answer.utf8))]
+                return [await replay.append(Data(answer.utf8), to: session)]
             }.whenComplete { result in
                 let context = box.value
                 switch result {

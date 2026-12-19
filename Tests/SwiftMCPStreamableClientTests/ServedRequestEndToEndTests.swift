@@ -201,5 +201,37 @@ struct ServedRequestEndToEndTests {
         #expect(answer.status == 404, "an unknown session must not be served; got \(answer.status) \(text)")
         #expect(text.contains(forged), "the refusal names the session it did not know")
     }
+
+    @Test("T-31 a session that resumes never receives another session's events")
+    func replayStaysInsideItsSession() async throws {
+        let (running, url) = try await Self.serve()
+        defer { Task { try? await running.shutdown() } }
+        let client = AppleStreamableClient()
+
+        func open() async throws -> String {
+            let opened = try await client.send(Self.request(url, Self.initialize))
+            return try #require(opened.headers.first { $0.key.lowercased() == "mcp-session-id" }?.value)
+        }
+        func stream(_ text: String, session: String, after lastEventID: String? = nil) async throws -> [String] {
+            var headers = [(name: "origin", value: "http://127.0.0.1"), (name: "accept", value: "text/event-stream"),
+                           (name: "mcp-session-id", value: session),]
+            if let lastEventID { headers.append((name: "last-event-id", value: lastEventID)) }
+            let body = Self.callEcho.replacingOccurrences(of: #""hi""#, with: "\"\(text)\"")
+            let request = MCPHTTPRequest(method: .post, url: url, headers: headers, body: Data(body.utf8))
+            var payloads: [String] = []
+            for try await event in client.events(for: request) {
+                payloads.append(String(bytes: event.data, encoding: .utf8) ?? "")
+            }
+            return payloads
+        }
+
+        let first = try await open()
+        let second = try await open()
+        #expect(try await stream("private to the first", session: first).contains { $0.contains("private to the first") })
+        let resumed = try await stream("second", session: second, after: "0")
+        #expect(!resumed.contains { $0.contains("private to the first") }, "one client read another client's answer: \(resumed)")
+        let own = try await stream("again", session: first, after: "0")
+        #expect(own.contains { $0.contains("private to the first") }, "a session still replays its own events")
+    }
 }
 #endif
