@@ -20,6 +20,9 @@ let package = Package(
         .library(name: "SwiftMCPConfig", targets: ["SwiftMCPConfig"]),
         .library(name: "SwiftMCPClient", targets: ["SwiftMCPClient"]),
         .library(name: "SwiftMCPOutput", targets: ["SwiftMCPOutput"]),
+        .library(name: "SwiftLSPMCP", targets: ["SwiftLSPMCP"]),
+        .library(name: "SwiftLSPMCPTestSupport", targets: ["SwiftLSPMCPTestSupport"]),
+        .executable(name: "swift-lsp-mcp", targets: ["swift-lsp-mcp"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0"),
@@ -143,6 +146,40 @@ let package = Package(
                 "SwiftMCPCore",
                 "SwiftMCPServer",
                 "SwiftMCPTesting",
+            ]
+        ),
+
+        // MARK: - SwiftLSPMCP
+        .target(
+            name: "SwiftLSPMCP",
+            dependencies: [
+                "SwiftMCPCore",
+                .product(name: "ShellKit", package: "ShellKit"),
+                .product(name: "CoreKit", package: "CoreKit"),
+            ]
+        ),
+        .target(
+            name: "SwiftLSPMCPTestSupport",
+            dependencies: ["SwiftLSPMCP"]
+        ),
+        .executableTarget(
+            name: "swift-lsp-mcp",
+            dependencies: [
+                "SwiftLSPMCP",
+                "SwiftMCPCore",
+                "SwiftMCPServer",
+                .product(name: "Logging", package: "swift-log"),
+            ]
+        ),
+        .testTarget(
+            name: "SwiftLSPMCPTests",
+            dependencies: [
+                "SwiftLSPMCP",
+                "SwiftLSPMCPTestSupport",
+                "SwiftMCPCore",
+                .product(name: "CoreKit", package: "CoreKit"),
+                .product(name: "CoreKitTestSupport", package: "CoreKit"),
+                .product(name: "Logging", package: "swift-log"),
             ]
         ),
     ]

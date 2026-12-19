@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "skills": [
+    {"name": "obyw-review-rules", "availability": "team", "repo": "obyw-one/shi-archi", "governs": "the operator's own review rules, one per repeated review comment"},
+    {"name": "obyw-principles", "availability": "team", "repo": "obyw-one/shi-archi", "governs": "SOLID, DRY and KISS as enforced in the fleet"},
+    {"name": "obyw-swift-archi", "availability": "team", "repo": "obyw-one/shi-archi", "governs": "the fleet's Swift architecture and layering"},
+    {"name": "obyw-testing", "availability": "team", "repo": "obyw-one/shi-archi", "governs": "fleet test conventions and kagami scope registration"}
+  ]
+}
