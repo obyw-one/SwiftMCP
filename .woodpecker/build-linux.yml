@@ -1,0 +1,79 @@
+# .woodpecker/build-linux.yml — prove the streaming probe builds, runs and passes its
+# suite on Linux. A platform claim is a pipeline status, never a manifest declaration
+# (BR-T0-11, D6).
+#
+# Modelled on the fleet's sibling pipelines — shikki-io/ShellKit and shikki-io/AIKit
+# `.woodpecker/linux-build.yml` — same official image, same agent label, so a failure
+# here cannot be blamed on a different Linux.
+#
+# TWO PRECONDITIONS, BOTH MEASURED 2026-12-18 IN swift:6.3-jammy, NEITHER FIXED HERE:
+#
+#   1. The repository must be enabled on the Woodpecker server (ci.obyw.one) by an
+#      operator. Nothing in this file does that.
+#
+#   2. `swift package resolve` NEEDS A READ CREDENTIAL FOR THIS PACKAGE. Every
+#      dependency of this manifest resolves anonymously except
+#      shikki-io/shikki-plugin-api, which is private: the container stopped with
+#      `fatal: could not read Username for 'https://github.com'`. SwiftPM resolves
+#      the whole package graph whatever target is asked for, so no step below can
+#      run until the agent carries a netrc for that repository or the dependency is
+#      conditioned away. kagami's own Linux pipeline keeps the opposite property on
+#      purpose — "the root manifest names public repositories only" (BR-KL-01).
+#
+# WHAT WAS MEASURED GREEN ON LINUX, AND WHAT WAS NOT. The probe's own sources were
+# built, run and tested on swift:6.3-jammy (Swift 6.3.3, aarch64) from a manifest
+# carrying only their own public dependencies — see docs/streaming-probe-results.md
+# for the numbers. The full test-target build of THIS manifest on Linux is unmeasured
+# for precondition 2, and the steps are ordered so the job reports exactly where it
+# stops rather than implying more than it proved.
+#
+# NAMED EXCEPTION (S7): the suite runs through `swift test`, not kagami. kagami's
+# source does build on Linux — shikki-io/shi-qa `.woodpecker/test.yml`, spec 4965545a
+# Wave 3, BR-KL-09 — but no shi-qa release publishes a binary (every release carries
+# zero assets), so using it here would mean building kagami from source in every run.
+# The macOS gate `kagami test --scope SwiftMCPStreamingProbe --strict` stays the
+# recorded evidence; this pipeline is the Linux half.
+#
+# NO WINDOWS JOB HERE (S6): no agent labelled `platform: windows/amd64` is registered
+# on the server (ShellKit's dormant `windows-build.yml`, backlog afb8cd83), and
+# Woodpecker lints the whole config set — one unrunnable workflow rejected every
+# ShellKit pipeline from #2 to #11, taking the valid ones down with it. A Windows job
+# arrives with its agent, not before.
+when:
+  event: [pull_request, push, manual]
+  branch: [main, develop, "epic/*", "feat/*", "fix/*", "agent/*", "story/*"]
+
+# A Linux gate must run on a Linux agent. Without the label any connected agent is
+# eligible, whatever its OS, and the pipeline would assert nothing on the darwin one.
+labels:
+  platform: linux/amd64
+
+variables:
+  # Docker Hub's official Swift Linux image, vendor-neutral, the tag the fleet pins.
+  - &swift_image "swift:6.3-jammy"
+
+steps:
+  # The probe on its own first: this is the claim a Linux consumer depends on, and it
+  # fails before the test build does if a source is missing an
+  # `#if canImport(FoundationNetworking)` guard.
+  streaming-probe-build:
+    image: *swift_image
+    commands:
+      - swift --version
+      - swift build --target StreamingProbe --target StreamingProbeCLI
+
+  # T-S1 to T-S4 on Linux. `--filter` selects the probe suite; SwiftPM still builds
+  # every test target of the package, which is what makes this step the first one to
+  # feel any target that is not portable yet.
+  streaming-probe-tests:
+    image: *swift_image
+    commands:
+      - swift test --filter StreamingProbeTests
+
+  # The measurement itself: the roster against the probe server on this platform. The
+  # CLI exits non-zero if any candidate could not be measured, so a silent gap in the
+  # table cannot pass as a result.
+  streaming-probe-measure:
+    image: *swift_image
+    commands:
+      - swift run StreamingProbeCLI

@@ -1,3 +1,6 @@
+// WHY: it covers MCPChildProcess, which exists on macOS and Linux only.
+#if os(macOS) || os(Linux)
+
 import Foundation
 import Logging
 import Testing
@@ -7,7 +10,6 @@ import Testing
 struct MCPChildProcessTests {
     /// A process that is started and read under a loaded machine can take seconds; a deadline costs nothing when it is not reached.
     private static let deadline = Duration.seconds(30)
-
 
     private let logger = Logger(label: "swiftmcp.client.tests")
 
@@ -54,6 +56,17 @@ struct MCPChildProcessTests {
         #expect(child.stderrTail.contains("diagnosis"))
     }
 
+    @Test("every child that exits closes its replies, however late the reader is served")
+    func everyExitClosesTheReplies() async throws {
+        for _ in 0..<40 {
+            let child = try await MCPChildProcess.launch(
+                path: HostBinary.sh, arguments: ["-c", "echo last"], label: "sh", logger: logger)
+            #expect(await child.exitCode(within: Self.deadline) == 0)
+            #expect(await child.replies.next(within: Self.deadline) == .line(Data("last".utf8)))
+            #expect(await child.replies.next(within: Self.deadline) == .closed)
+        }
+    }
+
     @Test("a child still running after the limit reports nil, not a made-up code")
     func runningChildHasNoExitCode() async throws {
         let child = try await MCPChildProcess.launch(
@@ -70,3 +83,5 @@ struct MCPChildProcessTests {
         }
     }
 }
+
+#endif

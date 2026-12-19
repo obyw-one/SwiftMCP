@@ -2,7 +2,7 @@ import enum CoreKit.JSONValue
 import Foundation
 
 // MARK: - JSON-RPC 2.0 Types
-// Wire protocol compatible with MCP spec version 2024-11-05.
+// Wire protocol revisions are declared by `MCPProtocolRevision`, not by a literal in this comment.
 // See: https://www.jsonrpc.org/specification
 
 // MARK: - Request

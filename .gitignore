@@ -34,3 +34,9 @@
 !.env.dist
 !*.env.example
 !*.env.template
+
+# fleet test scratch and run output — generated, never committed (aligned with CoreKit)
+.tests/
+reports/
+graphify-out/
+build/
