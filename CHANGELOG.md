@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.14.0 (2026-12-19): one tool contract for the server and every client
+
+Additive. No public API is removed.
+
+### Added: `MCPToolContract`
+
+A tool declared once, for both sides of the wire: its name, a `Codable` input, a `Codable` output. It names no
+server and no transport, so the contracts of a particular server live in that server's own package.
+
+- `MCPContractTool` is the server half: a `TypedMCPTool` whose name, input and output are the contract's. Only
+  `description` and `run(_:context:)` are left to write, and the advertised schema is still derived from the
+  input's `CodingKeys`, help included.
+- `MCPToolClient.call(_:_:)` is the client half: the same contract, on any client — an in-process registry, a
+  child process over stdio, an HTTP server — answering `Output` already typed. Neither side spells the tool's
+  name, so renaming a tool or changing a field is a compile error rather than a `tools/call` that fails at run
+  time.
+- `MCPNoInput` is now `Encodable`, so a tool that takes no argument has a contract like any other.
+
+### Added: `MCPToolCallError`
+
+Three failures that a caller treats differently are three cases, each naming the tool:
+
+- an input that cannot be encoded, or that is not a JSON object, is refused before anything is sent
+  (`sentNothing` is `true`);
+- an `isError` answer throws the tool's own message and is never decoded as if it were an output;
+- an answer that is not the contract's output names the field that disagrees — a missing required field is an
+  error, not a default value.
+
 ## 0.13.0 (2026-12-19): Streamable HTTP server and clients, and sourcekit-lsp as MCP tools
 
 Additive. There is no 0.12.0: its platform work ships here.

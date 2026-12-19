@@ -29,6 +29,24 @@ public protocol TypedMCPTool: MCPTool {
     func run(_ input: Input, context: MCPContext) async throws -> TypedToolReply<Output>
 }
 
+// MARK: - MCPContractTool
+
+/// A typed tool that serves an ``MCPToolContract``: the wire name, the input and the output are the contract's.
+///
+/// This is the seam that makes one declaration serve both sides. The server derives its schema and decodes its
+/// arguments from `Contract.Input`, and a client calling `Contract` through ``MCPToolClient/call(_:_:)`` encodes
+/// the same model and decodes `Contract.Output`. Renaming the tool, adding a required field or changing a field's
+/// type is therefore a change neither side can miss — there is nothing to keep in step.
+///
+/// Only `description` and `run(_:context:)` are left to write: ``MCPTool/name`` comes from the contract.
+public protocol MCPContractTool: TypedMCPTool {
+    associatedtype Contract: MCPToolContract where Contract.Input == Input, Contract.Output == Output
+}
+
+extension MCPContractTool {
+    public static var name: String { Contract.toolName }
+}
+
 extension TypedMCPTool {
     public static var outputRenderer: (any MCPOutputRendering)? { nil }
 

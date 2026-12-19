@@ -16,7 +16,7 @@ When `modelcontextprotocol/swift-sdk` reaches protocol parity and the shikki eco
 
 | Target | Role |
 |--------|------|
-| `SwiftMCPCore` | JSON-RPC envelope types, `MCPTool` and `TypedMCPTool` (a tool declared by its input and output, schema and argument help derived from its typed `CodingKeys`), `doctor()` and `teardown()` hooks, `MCPContext`, `MCPTransport`, `ToolResultBuilder` | (the JSON value type is CoreKit's `JSONValue`; import it with `import enum CoreKit.JSONValue`)
+| `SwiftMCPCore` | JSON-RPC envelope types, `MCPTool` and `TypedMCPTool` (a tool declared by its input and output, schema and argument help derived from its typed `CodingKeys`), `MCPToolContract` and `MCPContractTool` (one tool declared once for the server and every client), `doctor()` and `teardown()` hooks, `MCPContext`, `MCPTransport`, `ToolResultBuilder` | (the JSON value type is CoreKit's `JSONValue`; import it with `import enum CoreKit.JSONValue`)
 | `SwiftMCPServer` | `MCPServer` actor — stdio transport, tool registry, dispatch, robustness |
 | `SwiftMCPTesting` | `MCPTestHarness`, `withTimeout`, fixture helpers for unit tests |
 
@@ -78,7 +78,72 @@ struct MyMCPServer {
 }
 ```
 
-### 3. Transport options
+### 3. One contract, both sides
+
+A tool is declared once, as an `MCPToolContract`: its wire name, the input a call carries and the output its answer
+holds. The server conforms a tool to it, and every client calls the same type.
+
+```swift
+import SwiftMCPCore
+
+struct SaveNoteInput: MCPToolInput, Encodable {
+    let content: String
+
+    enum CodingKeys: String, CodingKey, MCPToolArgument {
+        case content
+
+        var help: String { "The note content." }
+    }
+}
+
+struct SaveNoteOutput: Codable, Sendable {
+    let id: String
+}
+
+enum SaveNote: MCPToolContract {
+    typealias Input = SaveNoteInput
+    typealias Output = SaveNoteOutput
+
+    static let toolName = "save_note"
+}
+```
+
+The server side writes a `description` and a `run`; the name and the schema come from the contract:
+
+```swift
+struct SaveNoteTool: MCPContractTool {
+    typealias Contract = SaveNote
+
+    static let description = "Save a note to persistent storage"
+
+    let store: NoteStore
+
+    func run(_ input: SaveNoteInput, context: MCPContext) async throws -> TypedToolReply<SaveNoteOutput> {
+        let id = try await store.save(input.content)
+        return TypedToolReply(summary: "Note saved", output: SaveNoteOutput(id: id))
+    }
+}
+```
+
+The client side calls that contract on **any** `MCPToolClient` — an in-process registry, a child process over
+stdio, an HTTP server — and gets the output typed:
+
+```swift
+let note = try await client.call(SaveNote.self, SaveNoteInput(content: "ship it"))
+print(note.id)
+```
+
+Three failures are three errors, each naming the tool, because a caller treats them differently:
+
+| `MCPToolCallError` | when | sent anything? |
+|---|---|---|
+| `.inputNotEncodable` / `.inputNotAnObject` | the input never became a JSON object | no — `sentNothing` is `true` |
+| `.toolReportedError` | the answer is `isError`; the message is the tool's own, never decoded as an output | yes |
+| `.outputNotDecodable` / `.answerCarriesNoOutput` | the answer is not the contract's output; the field that disagrees is named | yes |
+
+A missing required field in an answer is therefore an error naming that field, never a defaulted value.
+
+### 4. Transport options
 
 | Transport | Description | Status |
 |-----------|-------------|--------|
