@@ -130,7 +130,11 @@ public enum LSPClientError: Error, Sendable, Equatable {
 public actor SourceKitLSPClient: LSPClientProtocol {
 
     /// Path to the sourcekit-lsp executable.
-    private let lspPath: String
+    /// The executable a caller named, if any; `nil` means ask ``location`` at launch.
+    private let lspPath: String?
+
+    /// How the executable is found when the caller named none.
+    private let location: LSPExecutableLocation
     /// Project root for sandbox enforcement.
     private var projectRoot: String?
     /// The sourcekit-lsp process.
@@ -169,23 +173,31 @@ public actor SourceKitLSPClient: LSPClientProtocol {
         private static let root = NSOpenStepRootDirectory()
     }
 
-    /// The host binary, as one named default a caller may replace.
-    public static let defaultExecutable = URL(filePath: NSOpenStepRootDirectory(), directoryHint: .isDirectory)
-        .appending(path: "usr", directoryHint: .isDirectory)
-        .appending(path: "bin", directoryHint: .isDirectory)
-        .appending(path: "sourcekit-lsp", directoryHint: .notDirectory)
-        .path(percentEncoded: false)
-
     public init(
-        lspPath: String = SourceKitLSPClient.defaultExecutable,
+        lspPath: String? = nil,
+        location: LSPExecutableLocation = LSPExecutableLocation(),
         sanitizer: LSPSanitizer = LSPSanitizer()
     ) {
         self.lspPath = lspPath
+        self.location = location
         self.sanitizer = sanitizer
     }
 
     public var isInitialized: Bool {
         initialized
+    }
+
+    /// The executable to launch: the caller's choice, else the platform lookup.
+    ///
+    /// Resolved at launch rather than at construction, because a default computed when the client is built
+    /// would run a toolchain lookup for every client a test makes, and would freeze a `PATH` the caller may
+    /// still be setting up.
+    func resolvedExecutable() throws -> String {
+        do {
+            return try location.resolve(explicitPath: lspPath)
+        } catch let notFound as LSPExecutableLocation.NotFound {
+            throw LSPClientError.processStartFailed(notFound.description)
+        }
     }
 
     // MARK: - Lifecycle
@@ -198,7 +210,7 @@ public actor SourceKitLSPClient: LSPClientProtocol {
         self.projectRoot = projectRoot
 
         do {
-            process = try InteractiveProcess(executablePath: lspPath, currentDirectory: projectRoot)
+            process = try InteractiveProcess(executablePath: try resolvedExecutable(), currentDirectory: projectRoot)
         } catch {
             throw LSPClientError.processStartFailed(error.localizedDescription)
         }
