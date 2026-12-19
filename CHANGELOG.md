@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.13.0 (2026-12-19): Streamable HTTP server and clients, and sourcekit-lsp as MCP tools
+
+Additive. There is no 0.12.0: its platform work ships here.
+
+### Added: MCP over HTTP
+
+- `SwiftMCPHTTPServer` serves an `MCPServer` over Streamable HTTP on macOS and Linux. Sessions are bounded in count and in
+  age, a body past the limit is refused, the default bind is loopback, and a foreign `Origin` is refused.
+- A client that reconnects with `Last-Event-ID` gets the events it missed. A session replays its own events only.
+- Two clients share one parser and one resume policy: `SwiftMCPHTTPClientApple` (URLSession, every Apple platform) and
+  `SwiftMCPHTTPClientNIO` (macOS and Linux).
+- `MCPProtocolRevision` names every published protocol revision. The HTTP server serves 2025-03-26, 2025-06-18 and
+  2025-11-25, and refuses 2026-07-28 with a 426 that lists what it serves.
+
+### Added: `SwiftLSPMCP`
+
+sourcekit-lsp exposed as MCP tools, on macOS and Linux.
+
+### Changed
+
+- The package builds for iOS, tvOS and visionOS as well as macOS. Starting a process is confined to macOS and Linux.
+- shikki-plugin-api 0.31.0 and ShellKit 0.16.0.
+
+### Fixed
+
+- A child process that exits always closes its replies. Its output reader could be freed early, and the caller then waited
+  for an end that never came.
+
 ## 0.11.0 (2026-12-16): typed arguments, tool lifecycle, and the text of a typed answer
 
 **BREAKING for `TypedMCPTool` only**, a type released in 0.9.0 and used by no published consumer yet. Everything else is additive.
