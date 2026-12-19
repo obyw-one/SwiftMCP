@@ -30,15 +30,15 @@ steps:
 
   consumer-ios:
     commands:
-      - xcodebuild -scheme SwiftMCPConsumer -destination 'generic/platform=iOS Simulator' build
+      - xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=iOS Simulator' build
 
   consumer-tvos:
     commands:
-      - xcodebuild -scheme SwiftMCPConsumer -destination 'generic/platform=tvOS Simulator' build
+      - xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=tvOS Simulator' build
 
   consumer-visionos:
     commands:
-      - xcodebuild -scheme SwiftMCPConsumer -destination 'generic/platform=visionOS Simulator' build
+      - xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=visionOS Simulator' build
 
   platforms-suite:
     commands:
