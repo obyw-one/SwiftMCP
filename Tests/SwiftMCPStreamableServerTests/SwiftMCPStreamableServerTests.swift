@@ -179,3 +179,33 @@ struct SwiftMCPStreamableServerTests {
         #expect(Self.router().action(for: StreamableRequestHead(method: "POST", sessionID: "s1", revision: "2025-03-26")) == .respondJSON(session: "s1"))
     }
 }
+
+// MARK: - T-21: the revision ladder
+
+/// The published MCP revisions, and the one property that changes the transport's shape.
+@Suite("protocol revisions")
+struct MCPProtocolRevisionLadderTests {
+    @Test("T-21 every published revision is declared, in order, and the newest is 2026-07-28")
+    func ladderIsComplete() {
+        #expect(MCPProtocolRevision.allCases.map(\.rawValue) == [
+            "2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28",
+        ])
+        #expect(MCPProtocolRevision.allCases.last == .v2026_07_28)
+    }
+
+    @Test("T-21a Streamable HTTP starts at 2025-03-26 and never turns off again")
+    func streamableFromItsIntroduction() {
+        #expect(!MCPProtocolRevision.v2024_11_05.supportsStreamableHTTP)
+        for revision in MCPProtocolRevision.allCases where revision >= .v2025_03_26 {
+            #expect(revision.supportsStreamableHTTP, "\(revision.rawValue) must keep Streamable HTTP")
+        }
+    }
+
+    @Test("T-21b the session header stops at 2026-07-28, whose core is stateless")
+    func sessionHeaderEndsAtTheStatelessCore() {
+        for revision in MCPProtocolRevision.allCases where revision < .v2026_07_28 {
+            #expect(revision.usesSessionHeader, "\(revision.rawValue) negotiates a session")
+        }
+        #expect(!MCPProtocolRevision.v2026_07_28.usesSessionHeader)
+    }
+}
