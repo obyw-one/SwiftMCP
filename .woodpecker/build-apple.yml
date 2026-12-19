@@ -27,24 +27,24 @@ steps:
   consumer-macos:
     image: bash
     commands:
-      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- swift build --target SwiftMCPConsumer
+      - env HOME="$$(dscl . -read /Users/$$(id -un) NFSHomeDirectory | awk '{print $$2}')" shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- swift build --target SwiftMCPConsumer
 
   consumer-ios:
     image: bash
     commands:
-      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=iOS Simulator' build
+      - env HOME="$$(dscl . -read /Users/$$(id -un) NFSHomeDirectory | awk '{print $$2}')" shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=iOS Simulator' build
 
   consumer-tvos:
     image: bash
     commands:
-      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=tvOS Simulator' build
+      - env HOME="$$(dscl . -read /Users/$$(id -un) NFSHomeDirectory | awk '{print $$2}')" shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=tvOS Simulator' build
 
   consumer-visionos:
     image: bash
     commands:
-      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=visionOS Simulator' build
+      - env HOME="$$(dscl . -read /Users/$$(id -un) NFSHomeDirectory | awk '{print $$2}')" shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- xcodebuild -scheme SwiftMCP-Package -destination 'generic/platform=visionOS Simulator' build
 
   platforms-suite:
     image: bash
     commands:
-      - shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- kagami test --scope SwiftMCPPlatforms --strict
+      - env HOME="$$(dscl . -read /Users/$$(id -un) NFSHomeDirectory | awk '{print $$2}')" shi slot run --owner "ci SwiftMCP $$CI_COMMIT_REF" --wait 2400 -- kagami test --scope SwiftMCPPlatforms --strict
