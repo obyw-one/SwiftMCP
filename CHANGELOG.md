@@ -26,6 +26,13 @@ Three failures that a caller treats differently are three cases, each naming the
 - an answer that is not the contract's output names the field that disagrees — a missing required field is an
   error, not a default value.
 
+### Fixed: the package builds and is tested on Linux
+
+- `SwiftMCPHTTPClientNIO` and `swift-lsp-mcp` build on Linux.
+- The end-to-end HTTP tests run over every client a platform has: NIO on Linux, NIO and Apple on the Mac.
+- CI: the pipelines start again. The Linux jobs read the private dependency through a Woodpecker secret, and the Apple
+  jobs take a build slot.
+
 ## 0.13.0 (2026-12-19): Streamable HTTP server and clients, and sourcekit-lsp as MCP tools
 
 Additive. There is no 0.12.0: its platform work ships here.

@@ -42,6 +42,8 @@ enum OrderedJSONReader {
         var offset = 0
         private var depth = 0
 
+        init(scalars: [Unicode.Scalar]) { self.scalars = scalars }
+
         var isAtEnd: Bool { offset >= scalars.count }
 
         private var head: Unicode.Scalar? { offset < scalars.count ? scalars[offset] : nil }

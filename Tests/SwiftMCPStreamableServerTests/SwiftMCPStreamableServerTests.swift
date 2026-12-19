@@ -2,6 +2,9 @@ import Foundation
 import SwiftMCPCore
 import Testing
 @testable import SwiftMCPHTTPServer
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// W3 of spec f8a3c2d9: the Streamable HTTP server's rules. Every decision is taken over headers and state, so
 /// the suite proves them without binding a port.

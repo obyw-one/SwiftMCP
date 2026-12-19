@@ -176,7 +176,7 @@ public actor SourceKitLSPClient: LSPClientProtocol {
             return base.appending(path: rawValue, directoryHint: .isDirectory).path(percentEncoded: false)
         }
 
-        private static let root = NSOpenStepRootDirectory()
+        private static let root = PathSeparator.posix.rawValue
     }
 
     public init(

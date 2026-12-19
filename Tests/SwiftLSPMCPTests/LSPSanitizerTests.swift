@@ -1,5 +1,4 @@
 import Foundation
-import os
 import Testing
 @testable import SwiftLSPMCP
 
@@ -208,7 +207,7 @@ struct LSPSanitizerTests {
         let result = await sanitizer.sanitize(raw, runID: "run-1", telemetry: sink)
 
         #expect(result.contains("[truncated]"))
-        let reported = sink.reported
+        let reported = await sink.reported
         #expect(reported.count == 1)
         #expect(reported.first?.runID == "run-1")
         #expect(reported.first?.scope == LSPSanitizer.telemetryScope)
@@ -221,25 +220,21 @@ struct LSPSanitizerTests {
 
         _ = await sanitizer.sanitize("fits", runID: "run-2", telemetry: sink)
 
-        #expect(sink.reported.isEmpty, "a sink that hears from a run that dropped nothing cannot be trusted")
+        #expect(await sink.reported.isEmpty, "a sink that hears from a run that dropped nothing cannot be trusted")
     }
 }
 
 /// A telemetry sink that keeps what it was told, so a test can read it back.
-private final class RecordingTruncationSink: TruncationTelemetry {
+private actor RecordingTruncationSink: TruncationTelemetry {
     struct Report: Sendable {
         let runID: String
         let scope: String
         let dropped: Int
     }
 
-    private let state = OSAllocatedUnfairLock(initialState: [Report]())
-
-    var reported: [Report] { state.withLock { $0 } }
+    private(set) var reported: [Report] = []
 
     func emit(_ report: TruncationReport) async {
-        state.withLock {
-            $0.append(Report(runID: report.runID, scope: report.scope, dropped: report.tokensDropped))
-        }
+        reported.append(Report(runID: report.runID, scope: report.scope, dropped: report.tokensDropped))
     }
 }
