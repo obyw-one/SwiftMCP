@@ -46,10 +46,9 @@ public enum LSPHost: String, Sendable, CaseIterable {
         self == .windows ? ";" : ":"
     }
 
-    /// The character between a directory and a name. POSIX's comes from the filesystem root itself rather
-    /// than from a literal, which is what `hardcoded_path_construction` asks for.
+    /// The character between a directory and a name on this host.
     public var pathSeparator: String {
-        self == .windows ? #"\"# : NSOpenStepRootDirectory()
+        (self == .windows ? PathSeparator.windows : .posix).rawValue
     }
 
     /// `true` when a developer-tools lookup (`xcrun`) can answer, which only Xcode's toolchain provides.
@@ -129,7 +128,7 @@ public struct LSPExecutableLocation: Sendable {
     /// A directory and a filename joined with the platform's separator, without doubling one already there.
     func joined(directory: String, name: String) -> String {
         let separator = host.pathSeparator
-        let trimmed = directory.hasSuffix(separator) || directory.hasSuffix(NSOpenStepRootDirectory())
+        let trimmed = directory.hasSuffix(separator) || directory.hasSuffix(PathSeparator.posix.rawValue)
             ? String(directory.dropLast())
             : directory
         return trimmed + separator + name

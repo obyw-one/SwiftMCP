@@ -1,3 +1,4 @@
+import enum CoreKit.PathSeparator
 import Foundation
 import Testing
 
@@ -22,7 +23,7 @@ struct LSPExecutableLocationTests {
     /// With every component hinted `.isDirectory` these fixtures rendered as `/opt/bin/sourcekit-lsp/` and
     /// matched nothing the locator builds — four tests failed on the helper, not on the code under test.
     private func unix(_ components: String...) -> String {
-        let root = URL(filePath: NSOpenStepRootDirectory(), directoryHint: .isDirectory)
+        let root = URL(filePath: PathSeparator.posix.rawValue, directoryHint: .isDirectory)
         return components.enumerated().reduce(root) { url, pair in
             url.appending(
                 path: pair.element,
