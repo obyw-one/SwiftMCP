@@ -89,7 +89,7 @@ struct MockLSPClientTests {
     @Test("initialize sets initialized state")
     func initializeSetsState() async throws {
         let client = MockLSPClient()
-        try await client.initialize(projectRoot: TestPaths.directory("project"))
+        try await client.initialize(projectRoot: TestPaths.directory(.project))
         let initialized = await client.isInitialized
         #expect(initialized)
         #expect(await client.initializeCallCount == 1)
@@ -98,8 +98,8 @@ struct MockLSPClientTests {
     @Test("initialize is idempotent after first call")
     func initializeIdempotent() async throws {
         let client = MockLSPClient()
-        try await client.initialize(projectRoot: TestPaths.directory("project"))
-        try await client.initialize(projectRoot: TestPaths.directory("project"))
+        try await client.initialize(projectRoot: TestPaths.directory(.project))
+        try await client.initialize(projectRoot: TestPaths.directory(.project))
         #expect(await client.initializeCallCount == 2)
     }
 
