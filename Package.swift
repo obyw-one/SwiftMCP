@@ -35,7 +35,7 @@ let package = Package(
         .package(url: "https://github.com/obyw-one/CoreKit.git", from: "0.22.0"),
         .package(url: "https://github.com/obyw-one/NetKit.git", from: "3.3.0"),
         .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.16.0"),
-        .package(url: "https://github.com/shikki-io/shikki-plugin-api.git", from: "0.27.0"),
+        .package(url: "https://github.com/shikki-io/shikki-plugin-api.git", from: "0.31.0"),
         .package(url: "https://github.com/toon-format/toon-swift.git", from: "0.5.2"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.0"),
         .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.28.0"),
