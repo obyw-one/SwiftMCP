@@ -194,7 +194,6 @@ struct ServedRequestEndToEndTests {
             let answer = try await client.send(Self.request(url, Self.callEcho, session: session))
             let text = try #require(String(bytes: answer.body, encoding: .utf8))
             #expect(answer.status == 200)
-            // WHY: the protocol fixes the JSON-RPC envelope; only the tool's CONTENT is free to be TOON.
             #expect(text.contains("echo: hi"), "the tool's answer must survive the TOON rendering: \(text)")
             #expect(text.contains("jsonrpc"), "the envelope stays JSON-RPC whatever the content rendering is")
         }
