@@ -1,3 +1,4 @@
+#if os(macOS) || os(Linux)
 import AsyncHTTPClient
 import Foundation
 import NIOConcurrencyHelpers
@@ -244,3 +245,4 @@ private final class ProbeCollectingHandler: ChannelInboundHandler, RemovableChan
         arrived.completeWith(result)
     }
 }
+#endif

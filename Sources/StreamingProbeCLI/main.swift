@@ -1,3 +1,4 @@
+#if os(macOS) || os(Linux)
 import Foundation
 import StreamingProbe
 
@@ -16,3 +17,4 @@ do {
     FileHandle.standardError.write(Data("probe: no report — \(error)\n".utf8))
     exit(2)
 }
+#endif

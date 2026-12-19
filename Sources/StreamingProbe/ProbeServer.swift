@@ -1,3 +1,4 @@
+#if os(macOS) || os(Linux)
 import Foundation
 import NIOConcurrencyHelpers
 import NIOCore
@@ -202,3 +203,4 @@ private final class ProbeStreamHandler: ChannelInboundHandler {
         return .nanoseconds(components.seconds * 1_000_000_000 + components.attoseconds / 1_000_000_000)
     }
 }
+#endif

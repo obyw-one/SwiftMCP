@@ -1,3 +1,4 @@
+#if os(macOS) || os(Linux)
 import Foundation
 import ShellKitTerminal
 
@@ -210,3 +211,4 @@ extension Duration {
         return (milliseconds * 10).rounded() / 10
     }
 }
+#endif

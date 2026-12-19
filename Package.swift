@@ -122,7 +122,7 @@ let package = Package(
                 .product(name: "NIOHTTP1", package: "swift-nio"),
                 .product(name: "NIOConcurrencyHelpers", package: "swift-nio"),
                 .product(name: "AsyncHTTPClient", package: "async-http-client"),
-                            .product(name: "ShellKitTerminal", package: "ShellKit", condition: .when(platforms: [.macOS, .linux])),
+                .product(name: "ShellKitTerminal", package: "ShellKit", condition: .when(platforms: [.macOS, .linux])),
             ]
         ),
 

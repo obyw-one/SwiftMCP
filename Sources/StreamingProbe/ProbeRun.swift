@@ -1,3 +1,4 @@
+#if os(macOS) || os(Linux)
 import Foundation
 
 /// Why a run could not measure a candidate.
@@ -51,3 +52,4 @@ public enum ProbeRun {
         return (measurements, failures)
     }
 }
+#endif
