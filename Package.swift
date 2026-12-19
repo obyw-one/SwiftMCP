@@ -156,6 +156,7 @@ let package = Package(
                 "SwiftMCPCore",
                 .product(name: "AsyncHTTPClient", package: "async-http-client", condition: .when(platforms: [.macOS, .linux])),
                 .product(name: "NIOCore", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
+                .product(name: "NIOFoundationCompat", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
                 .product(name: "NIOHTTP1", package: "swift-nio", condition: .when(platforms: [.macOS, .linux])),
             ]
         ),

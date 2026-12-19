@@ -1,6 +1,7 @@
 // WHY: it covers MCPChildProcess, which exists on macOS and Linux only.
 #if os(macOS) || os(Linux)
 
+import enum CoreKit.PathSeparator
 import Foundation
 import Logging
 import Testing
@@ -18,7 +19,7 @@ struct MCPChildProcessTests {
         static let sh = binary("sh")
 
         private static func binary(_ name: String) -> String {
-            URL(filePath: NSOpenStepRootDirectory(), directoryHint: .isDirectory).appending(components: "bin", name).path
+            URL(filePath: PathSeparator.posix.rawValue, directoryHint: .isDirectory).appending(components: "bin", name).path
         }
     }
 

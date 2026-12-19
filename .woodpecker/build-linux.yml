@@ -6,26 +6,11 @@
 # `.woodpecker/linux-build.yml` — same official image, same agent label, so a failure
 # here cannot be blamed on a different Linux.
 #
-# TWO PRECONDITIONS, BOTH MEASURED 2026-12-18 IN swift:6.3-jammy, NEITHER FIXED HERE:
-#
-#   1. The repository must be enabled on the Woodpecker server (ci.obyw.one) by an
-#      operator. Nothing in this file does that.
-#
-#   2. `swift package resolve` NEEDS A READ CREDENTIAL FOR THIS PACKAGE. Every
-#      dependency of this manifest resolves anonymously except
-#      shikki-io/shikki-plugin-api, which is private: the container stopped with
-#      `fatal: could not read Username for 'https://github.com'`. SwiftPM resolves
-#      the whole package graph whatever target is asked for, so no step below can
-#      run until the agent carries a netrc for that repository or the dependency is
-#      conditioned away. kagami's own Linux pipeline keeps the opposite property on
-#      purpose — "the root manifest names public repositories only" (BR-KL-01).
-#
-# WHAT WAS MEASURED GREEN ON LINUX, AND WHAT WAS NOT. The probe's own sources were
-# built, run and tested on swift:6.3-jammy (Swift 6.3.3, aarch64) from a manifest
-# carrying only their own public dependencies — see docs/streaming-probe-results.md
-# for the numbers. The full test-target build of THIS manifest on Linux is unmeasured
-# for precondition 2, and the steps are ordered so the job reports exactly where it
-# stops rather than implying more than it proved.
+# PRIVATE DEPENDENCY: every dependency of this manifest resolves anonymously except
+# shikki-io/shikki-plugin-api, and SwiftPM resolves the whole graph whatever target is
+# asked for. Each step reads the Woodpecker secret `github_read_token` (read access to
+# that one repository) and rewrites github.com URLs with it. Without the secret the
+# pipeline stops and names it.
 #
 # NAMED EXCEPTION (S7): the suite runs through `swift test`, not kagami. kagami's
 # source does build on Linux — shikki-io/shi-qa `.woodpecker/test.yml`, spec 4965545a
@@ -51,6 +36,10 @@ labels:
 variables:
   # Docker Hub's official Swift Linux image, vendor-neutral, the tag the fleet pins.
   - &swift_image "swift:6.3-jammy"
+  - &private_read
+    GITHUB_TOKEN:
+      from_secret: github_read_token
+  - &use_token 'git config --global url."https://x-access-token:$${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"'
 
 steps:
   # The probe on its own first: this is the claim a Linux consumer depends on, and it
@@ -58,7 +47,9 @@ steps:
   # `#if canImport(FoundationNetworking)` guard.
   streaming-probe-build:
     image: *swift_image
+    environment: *private_read
     commands:
+      - *use_token
       - swift --version
       - swift build --target StreamingProbe --target StreamingProbeCLI
 
@@ -67,7 +58,9 @@ steps:
   # feel any target that is not portable yet.
   streaming-probe-tests:
     image: *swift_image
+    environment: *private_read
     commands:
+      - *use_token
       - swift test --filter StreamingProbeTests
 
   # The measurement itself: the roster against the probe server on this platform. The
@@ -75,5 +68,7 @@ steps:
   # table cannot pass as a result.
   streaming-probe-measure:
     image: *swift_image
+    environment: *private_read
     commands:
+      - *use_token
       - swift run StreamingProbeCLI

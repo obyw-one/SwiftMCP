@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- CI: the Linux jobs read the private dependency through a Woodpecker secret, and the Apple jobs declare their shell and take a build slot.
+- `SwiftMCPHTTPClientNIO` builds on Linux: it names the NIO module its `Data` conversion comes from.
+- `swift-lsp-mcp` builds on Linux: path separators come from CoreKit instead of an Apple-only call.
+
 ## 0.13.0 (2026-12-19): Streamable HTTP server and clients, and sourcekit-lsp as MCP tools
 
 Additive. There is no 0.12.0: its platform work ships here.
