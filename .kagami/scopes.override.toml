@@ -77,6 +77,6 @@ language = "swift"
 package_path = "."
 test_target_name = "SwiftLSPMCPTests"
 module_patterns = ["SwiftLSPMCPTests"]
-expected_test_min = 90
+expected_test_min = 91
 timeout_seconds = 300
 description = "The language server as MCP tools: the sourcekit-lsp client, its output sanitizer, the diagnostic types and the four tools. Also: where sourcekit-lsp is found on each platform (an explicit path, then xcrun on macOS, then PATH, with the Windows name and separator), and that the fixture tree is a declared VirtualNodeNaming tree resolved under a run-scoped root rather than hand-made paths in the shared temporary directory. Run: kagami test --scope SwiftLSPMCP"
