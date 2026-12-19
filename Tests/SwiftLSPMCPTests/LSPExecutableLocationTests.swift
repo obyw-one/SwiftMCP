@@ -17,9 +17,16 @@ import Testing
 struct LSPExecutableLocationTests {
 
     /// A POSIX path from its components, rooted at the filesystem root.
+    ///
+    /// The LAST component is hinted `.notDirectory`, so the rendered path carries no trailing separator.
+    /// With every component hinted `.isDirectory` these fixtures rendered as `/opt/bin/sourcekit-lsp/` and
+    /// matched nothing the locator builds — four tests failed on the helper, not on the code under test.
     private func unix(_ components: String...) -> String {
-        components.reduce(URL(filePath: NSOpenStepRootDirectory(), directoryHint: .isDirectory)) {
-            $0.appending(path: $1, directoryHint: .isDirectory)
+        let root = URL(filePath: NSOpenStepRootDirectory(), directoryHint: .isDirectory)
+        return components.enumerated().reduce(root) { url, pair in
+            url.appending(
+                path: pair.element,
+                directoryHint: pair.offset == components.count - 1 ? .notDirectory : .isDirectory)
         }.path(percentEncoded: false)
     }
 
