@@ -1,10 +1,37 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 (2026-12-19): one tool contract for the server and every client
 
-- CI: the Linux jobs read the private dependency through a Woodpecker secret, and the Apple jobs declare their shell and take a build slot.
-- `SwiftMCPHTTPClientNIO` builds on Linux: it names the NIO module its `Data` conversion comes from.
-- `swift-lsp-mcp` builds on Linux: path separators come from CoreKit instead of an Apple-only call.
+Additive. No public API is removed.
+
+### Added: `MCPToolContract`
+
+A tool declared once, for both sides of the wire. The struct is the call: its properties are the arguments, its
+`Output` is the answer, and its `toolName` is a case of the server's own enum, never a loose string. It names no server
+and no transport, so the contracts of a particular server live in that server's own package.
+
+- `MCPToolClient.call(_:)` is the client half: `client.call(SaveNote(content: "..."))` answers `SaveNote.Output`, on any
+  client (in process, stdio, HTTP).
+- `MCPContractTool` is the server half: a `TypedMCPTool` whose input is the contract. Only `description` and
+  `run(_:context:)` are left to write; the name and the advertised schema come from the contract.
+- `MCPNoArgumentContract` is the contract of a tool that takes no argument.
+
+### Added: `MCPToolCallError`
+
+Three failures that a caller treats differently are three cases, each naming the tool:
+
+- an input that cannot be encoded, or that is not a JSON object, is refused before anything is sent
+  (`sentNothing` is `true`);
+- an `isError` answer throws the tool's own message and is never decoded as if it were an output;
+- an answer that is not the contract's output names the field that disagrees — a missing required field is an
+  error, not a default value.
+
+### Fixed: the package builds and is tested on Linux
+
+- `SwiftMCPHTTPClientNIO` and `swift-lsp-mcp` build on Linux.
+- The end-to-end HTTP tests run over every client a platform has: NIO on Linux, NIO and Apple on the Mac.
+- CI: the pipelines start again. The Linux jobs read the private dependency through a Woodpecker secret, and the Apple
+  jobs take a build slot.
 
 ## 0.13.0 (2026-12-19): Streamable HTTP server and clients, and sourcekit-lsp as MCP tools
 

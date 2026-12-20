@@ -18,11 +18,11 @@ language = "swift"
 package_path = "."
 test_target_name = "SwiftMCPCoreTests"
 module_patterns = ["SwiftMCPCore"]
-type_patterns = ["JSONValue", "JSONValueTests", "MCPToolDescriptor", "MCPToolDescriptorTests", "MCPTool", "MCPToolEntry", "MCPContext", "ToolResultBuilder", "MCPToolClient", "MCPToolClientTests", "NoopMCPToolClient", "MCPToolClientError", "TypedToolTests", "JSONSingleSourceRatchetTests", "OutputRenderingTests"]
+type_patterns = ["JSONValue", "JSONValueTests", "MCPToolDescriptor", "MCPToolDescriptorTests", "MCPTool", "MCPToolEntry", "MCPContext", "ToolResultBuilder", "MCPToolClient", "MCPToolClientTests", "NoopMCPToolClient", "MCPToolClientError", "TypedToolTests", "JSONSingleSourceRatchetTests", "OutputRenderingTests", "MCPToolContract", "MCPContractTool", "MCPToolCallError", "MCPToolContractTests"]
 test_file_patterns = ["**/SwiftMCPCoreTests/**/*.swift"]
-expected_test_min = 49
+expected_test_min = 61
 timeout = 120
-description = "SwiftMCPCore: JSONValue codec + MCPToolDescriptor (the tools/list wire object) and its bridges from the MCPTool protocol. Run: kagami test --scope SwiftMCPCore"
+description = "SwiftMCPCore: JSONValue codec, MCPToolDescriptor (the tools/list wire object) and its bridges from the MCPTool protocol, and MCPToolContract — one tool declared once for the server and every client. Run: kagami test --scope SwiftMCPCore"
 
 [[scopes]]
 name = "SwiftMCPServer"

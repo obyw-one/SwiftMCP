@@ -29,6 +29,19 @@ public protocol TypedMCPTool: MCPTool {
     func run(_ input: Input, context: MCPContext) async throws -> TypedToolReply<Output>
 }
 
+// MARK: - MCPContractTool
+
+/// A typed tool that serves an ``MCPToolContract``: its input is the contract, so its name, its schema and its output
+/// are the ones a client calling ``MCPToolClient/call(_:)`` uses. Renaming the tool or changing a field is a change
+/// neither side can miss.
+///
+/// Only `description` and `run(_:context:)` are left to write.
+public protocol MCPContractTool: TypedMCPTool where Input: MCPToolContract, Output == Input.Output {}
+
+extension MCPContractTool {
+    public static var name: String { Input.toolName.rawValue }
+}
+
 extension TypedMCPTool {
     public static var outputRenderer: (any MCPOutputRendering)? { nil }
 
