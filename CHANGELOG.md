@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.15.0 (2026-12-24): an MCP tool client over a server's stdin and stdout
+
+Additive. No public API is removed, and no existing client changes behaviour.
+
+### Added: `MCPStdioToolClient`
+
+The transport that was missing. `MCPToolClient` already had an in-process and an HTTP
+implementation; this is the one that speaks to a server over its **stdin and stdout**,
+which is how most MCP servers are actually run.
+
+- `MCPStdioToolClient` is an `actor` conforming to `MCPToolClient`, so `listTools()`,
+  `call(tool:arguments:)` and the typed `call(_:)` from 0.14.0's `MCPToolContract` all
+  work over a spawned process with no call-site change.
+- `Timeouts` separates the handshake from the request — `handshake: .seconds(60)`,
+  `request: .seconds(120)` — because a cold server's first response and its later ones
+  are not the same wait, and one timeout for both either kills a slow start or hides a
+  hang.
+- `MCPStdioClientError` is `Equatable` and `CustomStringConvertible`, so a failure can
+  be asserted on in a test and read by a human.
+- `close()` is explicit rather than left to deinitialisation.
+
+### Added: `MCPLineTransport`
+
+The seam under that client: a protocol over newline-delimited framing, with
+`isAlive` and `diagnosticTail`. The tail is the point — when a server dies during a
+handshake, the useful evidence is what it wrote to stderr before it went, and a
+transport that discards it turns a diagnosable failure into a timeout.
+
 ## 0.14.0 (2026-12-19): one tool contract for the server and every client
 
 Additive. No public API is removed.
