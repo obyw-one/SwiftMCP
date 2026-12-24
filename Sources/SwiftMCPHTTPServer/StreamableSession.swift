@@ -21,6 +21,11 @@ public enum StreamableRefusal: Error, Sendable, Equatable {
     case unknownSession(String)
     case sessionEvicted(String, SessionEviction)
     case foreignOrigin(String)
+    /// The caller proved nothing, or proved something this server does not trust.
+    case unauthorised(reason: String)
+    /// The caller is known, but its token does not carry what this tool needs. Both sides are named so the
+    /// client can ask for the right scope instead of retrying the same call.
+    case capabilityNotGranted(tool: String, required: MCPToolCapability, granted: Set<MCPToolCapability>)
     case revisionTooOld(String)
     /// The revision carries Streamable HTTP but this server does not implement it. Carries what IS implemented,
     /// so the client is told what to ask for instead of being left to guess.

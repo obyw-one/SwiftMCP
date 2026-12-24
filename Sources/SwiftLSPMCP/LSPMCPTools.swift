@@ -63,6 +63,8 @@ struct LSPToolSession: Sendable {
 }
 
 struct LSPHoverTool: MCPTool {
+    /// Reading code answers a question and changes nothing, so a read-scoped token may call it.
+    static let capability: MCPToolCapability = .read
     static let name = LSPToolName.hover.rawValue
     static let description = "The type and documentation of the symbol at a position in a Swift file."
     static let inputSchema: JSONValue = .object([
@@ -90,6 +92,8 @@ struct LSPHoverTool: MCPTool {
 }
 
 struct LSPDefinitionTool: MCPTool {
+    /// Reading code answers a question and changes nothing, so a read-scoped token may call it.
+    static let capability: MCPToolCapability = .read
     static let name = LSPToolName.definition.rawValue
     static let description = "Where a symbol is defined."
     static let inputSchema: JSONValue = .object([
@@ -111,6 +115,8 @@ struct LSPDefinitionTool: MCPTool {
 }
 
 struct LSPReferencesTool: MCPTool {
+    /// Reading code answers a question and changes nothing, so a read-scoped token may call it.
+    static let capability: MCPToolCapability = .read
     static let name = LSPToolName.references.rawValue
     static let description = "Every place that refers to a symbol."
     static let inputSchema: JSONValue = .object([
@@ -131,6 +137,8 @@ struct LSPReferencesTool: MCPTool {
 }
 
 struct LSPDiagnosticsTool: MCPTool {
+    /// Reading code answers a question and changes nothing, so a read-scoped token may call it.
+    static let capability: MCPToolCapability = .read
     static let name = LSPToolName.diagnostics.rawValue
     static let description = "The compiler's diagnostics for a Swift file."
     static let inputSchema: JSONValue = .object([

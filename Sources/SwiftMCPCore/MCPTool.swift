@@ -1,7 +1,7 @@
+import struct CoreKit.DoctorFinding
 import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
-import struct CoreKit.DoctorFinding
 import Logging
 
 // MARK: - MCPContext
@@ -54,6 +54,12 @@ public struct MCPContext: Sendable {
 /// }
 /// ```
 public protocol MCPTool: Sendable {
+    /// What a caller must be allowed to do to invoke this tool.
+    ///
+    /// Declared on the TYPE because it is a property of what the tool does, not of a call: a tool that only
+    /// reads says so once, and everything else keeps the fail-closed default.
+    static var capability: MCPToolCapability { get }
+
     /// The wire name of the tool (e.g. `"shiki_save_decision"`).
     static var name: String { get }
     /// Human-readable description surfaced in `tools/list`.
@@ -144,4 +150,9 @@ public enum ToolResultBuilder: Sendable {
             "isError": .bool(true),
         ])
     }
+}
+
+extension MCPTool {
+    /// Fail-closed: a tool that does not declare its capability is treated as a writer.
+    public static var capability: MCPToolCapability { .unannotated }
 }

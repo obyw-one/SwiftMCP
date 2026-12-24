@@ -72,6 +72,9 @@ public struct MCPToolDescriptor: Sendable, Equatable, Codable, Identifiable {
 
     /// JSON Schema for the tool's input parameters.
     public let inputSchema: JSONValue
+    /// What a caller must be allowed to do to invoke this tool. Defaults to
+    /// ``MCPToolCapability/unannotated`` (`.write`), so an unannotated tool demands the stronger token.
+    public let capability: MCPToolCapability
 
     /// `Identifiable` — `name` is unique per server by MCP contract.
     /// Aggregators that merge several servers must namespace the name
@@ -81,11 +84,29 @@ public struct MCPToolDescriptor: Sendable, Equatable, Codable, Identifiable {
     public init(
         name: String,
         description: String,
-        inputSchema: JSONValue = MCPToolDescriptor.emptyObjectSchema
+        inputSchema: JSONValue = MCPToolDescriptor.emptyObjectSchema,
+        capability: MCPToolCapability = .unannotated
     ) {
         self.name = name
         self.description = description
         self.inputSchema = inputSchema
+        self.capability = capability
+    }
+
+    /// Decoded with `capability` OPTIONAL on the wire, and absent meaning ``MCPToolCapability/unannotated``.
+    ///
+    /// MCP's `tools/list` carries no capability field — it is a local policy annotation, not part of the
+    /// protocol — so a descriptor decoded from any ordinary MCP server does not have one. Letting the
+    /// synthesised `Decodable` require it made every real server's reply undecodable: measured as
+    /// SwiftMCPClient 28/32, four failures, all of them tests that decode a `tools/list` reply. Absence
+    /// therefore has to decode, and it decodes to the fail-closed value rather than to `.read`.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = try container.decode(String.self, forKey: .name)
+        description = try container.decode(String.self, forKey: .description)
+        inputSchema = try container.decode(JSONValue.self, forKey: .inputSchema)
+        capability =
+            try container.decodeIfPresent(MCPToolCapability.self, forKey: .capability) ?? .unannotated
     }
 }
 
@@ -100,7 +121,8 @@ extension MCPToolDescriptor {
         self.init(
             name: T.name,
             description: T.description,
-            inputSchema: T.inputSchema
+            inputSchema: T.inputSchema,
+            capability: T.capability
         )
     }
 

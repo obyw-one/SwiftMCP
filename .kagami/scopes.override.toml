@@ -128,3 +128,17 @@ test_file_patterns = ["**/SwiftMCPStreamableClientTests/**/*.swift"]
 expected_test_min = 8
 timeout_seconds = 900
 description = "One conformance suite over both Streamable HTTP clients: a live round trip against the W3 server, resume without re-sending, bounded back-off with injected jitter, and a typed replay gap"
+
+# spec f8a3c2d9 W11 — the HTTP server answers only an authorised client.
+# Identity then capability: a read-scoped token reaching a write tool is the
+# failure this scope exists to catch, and the default authorizer denies.
+[[scopes]]
+name = "SwiftMCPHTTPAuth"
+language = "swift"
+package_path = "."
+test_target_name = "SwiftMCPStreamableServerTests"
+type_patterns = ["MCPAuthorizationGateTests", "LSPToolCapabilityTests", "MCPToolDescriptorWireTests"]
+test_file_patterns = ["**/SwiftMCPStreamableServerTests/MCPAuthorizationGateTests.swift"]
+expected_test_min = 9
+timeout_seconds = 300
+description = "Streamable HTTP authorisation: unsigned refused, scope enforced, unannotated tools demand write, default denies. Run: kagami test --scope SwiftMCPHTTPAuth"

@@ -21,6 +21,8 @@ public struct StreamableRequestHead: Sendable, Equatable {
     public let sessionID: String?
     public let lastEventID: String?
     public let revision: String?
+    /// The raw device-signed credential, as `DeviceSignatureHeader.parse` reads it.
+    public let deviceSignature: String?
     /// The JSON-RPC message, when one has arrived. `initialize` is named in here and nowhere else.
     public let body: Data?
 
@@ -31,13 +33,14 @@ public struct StreamableRequestHead: Sendable, Equatable {
     /// Whether the message is a notification: a method with no `id` gets no answer, per JSON-RPC.
     public var isNotificationByBody: Bool { JSONRPCEnvelope.decode(body)?.isNotification ?? false }
 
-    public init(method: String, origin: String? = nil, accept: String? = nil, sessionID: String? = nil, lastEventID: String? = nil, revision: String? = nil, body: Data? = nil) {
+    public init(method: String, origin: String? = nil, accept: String? = nil, sessionID: String? = nil, lastEventID: String? = nil, revision: String? = nil, deviceSignature: String? = nil, body: Data? = nil) {
         self.method = method
         self.origin = origin
         self.accept = accept
         self.sessionID = sessionID
         self.lastEventID = lastEventID
         self.revision = revision
+        self.deviceSignature = deviceSignature
         self.body = body
     }
 }
@@ -79,9 +82,16 @@ public struct StreamableRouter: Sendable {
     }
 
     /// A refusal maps to one status, in one place, so the transport cannot answer 200 with an error inside.
+    ///
+    /// `unauthorised` is 401 and `capabilityNotGranted` is 403, and the split is the useful part: 401 says the
+    /// caller proved nothing, so authenticating would help, while 403 says the caller is known and merely
+    /// lacks the scope, so re-authenticating with the same token would change nothing. Collapsing both to 403
+    /// would send a client round a retry loop that cannot succeed.
     public static func status(for refusal: StreamableRefusal) -> Int {
         switch refusal {
         case .foreignOrigin: return 403
+        case .unauthorised: return 401
+        case .capabilityNotGranted: return 403
         case .sessionRequired, .unknownSession, .sessionEvicted: return 404
         case .revisionTooOld, .revisionUnsupported: return 426
         case .plainBindNotLoopback: return 500
@@ -92,6 +102,10 @@ public struct StreamableRouter: Sendable {
     public static func reason(for refusal: StreamableRefusal) -> String {
         switch refusal {
         case .foreignOrigin(let origin): return "origin \(origin) is not allowed"
+        case .unauthorised(let reason): return reason
+        case .capabilityNotGranted(let tool, let required, let granted):
+            let held = granted.map(\.rawValue).sorted().joined(separator: ", ")
+            return "\(tool) needs \(required.rawValue) and this token carries \(held.isEmpty ? "nothing" : held)"
         case .sessionRequired: return "Mcp-Session-Id is required after initialize"
         case .unknownSession(let id): return "unknown session \(id)"
         case .sessionEvicted(let id, let why): return "session \(id) was evicted: \(why.rawValue)"
