@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.16.0 (2026-12-24): the Streamable HTTP server answers only an authorised client
+
+Additive. No public API is removed, and a server that does not wire an authorizer keeps its
+current behaviour — the gate is a component you adopt, not a check inserted into
+`StreamableHTTPHandler`'s existing path.
+
+### Added: `MCPAuthorizationGate`
+
+The Streamable HTTP server W3 shipped had no authorisation surface at all. This adds one.
+
+- **Identity first, then capability**, and the order is the point. Asking "may this caller
+  write" before establishing *who* it is answers the wrong question.
+- `unauthorised` maps to **401**, `capabilityNotGranted` to **403**. The split is the useful
+  part: 401 says the caller proved nothing, so authenticating would help; 403 says the caller
+  is known and merely lacks the scope, so presenting the same token again never will.
+  Collapsing both to 403 sends a client round a retry loop that cannot succeed.
+- `MCPRequestAuthorizing` is the seam. `MCPAuthorization` and `DeviceSignatureHeader` carry
+  the presented identity.
+
+### Two fail-closed defaults
+
+- **`DenyAllAuthorizer` is the gate's default**, so a gate constructed without an authorizer
+  refuses everything. The alternative — allow-all on loopback — is correct right up until
+  somebody binds the server to another interface.
+- **An unannotated tool is a WRITER.** A default of `.read` would make every tool added later
+  callable by a read token until somebody remembered to annotate it. The default earned itself
+  immediately: all four `SwiftLSPMCP` tools — `hover`, `definition`, `references`,
+  `diagnostics` — were unannotated and are now declared explicitly.
+
+### SwiftMCP does NOT gain HankoCore
+
+The spec names a Hanko capability token and the obvious reading is to verify it here. That
+would put a product's auth kit inside a general MCP library. The gate takes an authorizer
+instead, and the product supplies one.
+
+### Fixed before it shipped: `capability` is optional on the wire
+
+`MCPToolDescriptor` has synthesised `Codable`, so adding `capability` as a non-optional stored
+property silently made it a **required wire key** — and every `tools/list` reply from a server
+that predates this release lacks it. `SwiftMCPClient` went 28/32, and all four failures were
+tests that decode a `tools/list` reply. `capability` is now optional on the wire, and its
+absence decodes to `.write`: a server that never told us what a tool does has not told us it
+is safe.
+
 ## 0.15.0 (2026-12-24): an MCP tool client over a server's stdin and stdout
 
 Additive. No public API is removed, and no existing client changes behaviour.
