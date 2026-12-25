@@ -33,7 +33,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0"),
         .package(url: "https://github.com/obyw-one/CoreKit.git", from: "0.22.0"),
-        .package(url: "https://github.com/obyw-one/NetKit.git", from: "3.3.0"),
+        .package(url: "https://github.com/obyw-one/NetKit.git", from: "3.5.0"),
         .package(url: "https://github.com/shikki-io/ShellKit.git", from: "0.16.0"),
         .package(url: "https://github.com/shikki-io/shikki-plugin-api.git", from: "0.31.0"),
         .package(url: "https://github.com/toon-format/toon-swift.git", from: "0.5.2"),
