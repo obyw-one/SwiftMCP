@@ -1,3 +1,4 @@
+import struct CoreKit.JSONCodec
 import enum CoreKit.JSONValue
 import Foundation
 import Testing
@@ -9,6 +10,10 @@ private func rows(_ count: Int, longField: Bool = false) -> [JSONValue] {
         var fields: [String: JSONValue] = ["id": .string("row-\(index)"), "n": .integer(Int64(index))]
         if longField {
             fields["body"] = .string(String(repeating: "x", count: 500))
+            fields["metadata"] = .object([
+                "status": .string("in_progress"),
+                "body": .string(String(repeating: "y", count: 50_000)),
+            ])
         }
         return .object(fields)
     }
@@ -77,7 +82,53 @@ struct ListPagingTests {
             ListPageRequest(tool: "t", limit: 1, detail: .summary), rows: rows(3, longField: true))
         let row = try! #require(page.rows.first?.objectValue)
         #expect(row["body"]?.stringValue?.count == ListPaging.summaryFieldCharacters + 1)
-        #expect(row["truncated"] == .array([.string("body")]))
+        // WHY: the fixture carries a long field at each level, so both cuts appear, each by path.
+        #expect(row["truncated"] == .array([.string("body"), .string("metadata.body")]))
+    }
+
+    @Test("summary cuts a NESTED long field and names its dotted path")
+    func summaryReachesIntoNestedObjects() throws {
+        let page = ListPaging.page(
+            ListPageRequest(tool: "t", limit: 1, detail: .summary), rows: rows(1, longField: true))
+        let row = try #require(page.rows.first?.objectValue)
+        let metadata = try #require(row["metadata"]?.objectValue)
+        #expect(metadata["body"]?.stringValue?.count == ListPaging.summaryFieldCharacters + 1)
+        #expect(row["truncated"] == .array([.string("body"), .string("metadata.body")]))
+    }
+
+    @Test("a nested object keeps its shape, so a reader of metadata.status still finds it")
+    func nestedShapeSurvives() throws {
+        let page = ListPaging.page(
+            ListPageRequest(tool: "t", limit: 1, detail: .summary), rows: rows(1, longField: true))
+        let row = try #require(page.rows.first?.objectValue)
+        #expect(row["metadata"]?.objectValue?["status"] == .string("in_progress"))
+    }
+
+    @Test("a cut row carries `fetch` — naming a loss with no remedy is worse than not cutting")
+    func fetchHintIsAdded() throws {
+        let page = ListPaging.page(
+            ListPageRequest(tool: "t", limit: 1, detail: .summary), rows: rows(1, longField: true),
+            fetch: { row in "plan_get(id: \"\(row["id"]?.stringValue ?? "")\")" })
+        let row = try #require(page.rows.first?.objectValue)
+        #expect(row["fetch"] == .string("plan_get(id: \"row-0\")"))
+    }
+
+    @Test("a row that was NOT cut carries no fetch hint — there is nothing to fetch")
+    func uncutRowsHaveNoHint() throws {
+        let page = ListPaging.page(
+            ListPageRequest(tool: "t", limit: 1, detail: .summary), rows: rows(1),
+            fetch: { _ in "should-not-appear" })
+        #expect(page.rows.first?.objectValue?["fetch"] == nil)
+        #expect(page.rows.first?.objectValue?["truncated"] == nil)
+    }
+
+    @Test("summarising bounds the page: 50 000 characters of nested prose do not travel")
+    func summaryActuallyShrinksThePage() throws {
+        let big = rows(10, longField: true)
+        let whole = try JSONCodec().encode(JSONValue.array(big)).count
+        let page = ListPaging.page(ListPageRequest(tool: "t", limit: 10, detail: .summary), rows: big)
+        let paged = try JSONCodec().encode(JSONValue.array(page.rows)).count
+        #expect(paged < whole / 20, "summary page \(paged) vs whole \(whole)")
     }
 
     @Test("summary leaves short strings, numbers and ids alone")

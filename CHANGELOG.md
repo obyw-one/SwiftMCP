@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.18.0 (2026-12-25): the pointer moves to Core, the pager stops losing the big field
+
+Additive, and every default is 0.17.0's behaviour. This is what 0.17.0 needed before its first
+two consumers could actually take it — found by attempting the consumption, not by review.
+
+### Moved: the result pointer now lives in `SwiftMCPCore`
+
+`ResultPointer`, `PointerPolicy`, `ResultStore`, `InMemoryResultStore`, `PointerGate`,
+`PointerGatedTool`, `FetchResultTool` and `DescribeToolTool` move from `SwiftMCPServer` to
+`SwiftMCPCore`. No API changes, so a consumer that already linked Server keeps compiling.
+
+The reason is the consumer W6 asks to delete its private copy. shikki-chat-mcp is a GATEWAY and
+depends on `SwiftMCPCore` **alone**, deliberately: "SwiftMCPServer is deliberately NOT a
+dependency: transports (stdio, HTTP, in-process) belong to the downstream binary that hosts this
+gateway. Only the shared vocabulary lives here." A result pointer is shared vocabulary — it needs
+`JSONValue`, the `MCPTool` protocol and a hash, and nothing a transport owns. Shipped in Server it
+was unreachable by the one repo that was supposed to adopt it.
+
+### Added: `ResultFetch.answer`, and a gate that names the right tool
+
+- **`ResultFetch.answer(arguments:store:toolName:)`** is the whole body of `fetch_result`,
+  callable on its own. A gateway namespaces its tools, so it must keep serving
+  `chat.fetch_result`; renaming that would break every editor configured against it. What it
+  needs to stop duplicating is the LOGIC — the id check, the three failure modes, the window —
+  not the thirty-line shell. `FetchResultTool` is now that shell.
+- **`PointerGate(retrievalToolName:)`** — the envelope tells a model how to read the payload
+  back, and 0.17.0 hard-coded `fetch_result` there. On a gateway that is a call the server does
+  not have, so the gate now takes the name of the tool that serves it.
+
+### Fixed: `summary` detail only cut top-level strings
+
+The pager this was lifted from descended into a row's nested object and named each cut field by
+its dotted path. The lifted version cut only the top level, so a row whose prose sits in
+`metadata.body` — which is where it sits, for plans and for backlog items — came back with its
+50 000-character field **untouched**: a page that reported a summary and saved nothing.
+
+- `summarised` now descends to `ListPaging.summaryDepth` (2) and names cuts by path
+  (`metadata.body`), so a reader of `metadata.status` still finds it where it was.
+- `page(_:rows:fetch:)` takes an optional per-row `fetch` hint, added to any row that was cut.
+  Naming a loss in `truncated` without saying how to read the row whole is worse than not
+  cutting it.
+
 ## 0.17.0 (2026-12-25): a cheap catalogue, a bulky result that waits outside the context, and a list that pages
 
 Additive. Every default is the current behaviour: a server that opts into nothing reads and

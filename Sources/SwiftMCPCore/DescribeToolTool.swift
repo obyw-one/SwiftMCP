@@ -4,7 +4,6 @@
 
 import enum CoreKit.JSONValue
 import Foundation
-import SwiftMCPCore
 
 /// `describe_tool` — the full description and input schema of one tool, by name.
 public struct DescribeToolTool: MCPTool {
@@ -48,8 +47,8 @@ public struct DescribeToolTool: MCPTool {
             return ToolResultBuilder.error("\(Self.name): no tool named '\(wanted)'.\(hint)")
         }
         return ToolResultBuilder.success(
-            "",
-            structuredContent: .object([
+            "\(tool.name) — \(tool.summary)",
+            data: .object([
                 "name": .string(tool.name),
                 "summary": .string(tool.summary),
                 "description": .string(tool.description),
