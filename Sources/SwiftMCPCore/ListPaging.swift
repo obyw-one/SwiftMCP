@@ -123,6 +123,13 @@ public enum ListPaging {
     /// Characters a field may hold in a `summary` page before it is cut.
     public static let summaryFieldCharacters = 200
 
+    /// How deep `summary` looks for a long field.
+    ///
+    /// Rows are records, and the prose that costs a page is routinely one level down in a
+    /// `metadata` or `payload` object. Cutting only the top level leaves the largest field in
+    /// the row untouched, which is a pager that reports a summary and saves nothing.
+    public static let summaryDepth = 2
+
     /// The `_meta` key the page block is reported under.
     public static let metaKey = "page"
 
@@ -131,7 +138,13 @@ public enum ListPaging {
     /// Returns every row when `detail` is `.full` and the limit covers them, so an unpaged call
     /// and a full-detail page of the same size answer the SAME rows — the property the tests
     /// pin, and the one a caller relies on when it stops paging.
-    public static func page(_ request: ListPageRequest, rows: [JSONValue]) -> ListPage {
+    /// - Parameter fetch: how a caller reads ONE row whole, given that row — added to any row
+    ///   that was cut, under `fetch`. A model shown a trimmed row needs to be told the way back
+    ///   to the full one; without it, `truncated` names a loss with no remedy.
+    public static func page(
+        _ request: ListPageRequest, rows: [JSONValue],
+        fetch: (@Sendable (JSONValue) -> String?)? = nil
+    ) -> ListPage {
         let total = rows.count
         guard request.offset < total, request.limit > 0 else {
             return ListPage(
@@ -140,32 +153,50 @@ public enum ListPaging {
         }
         let end = min(request.offset + request.limit, total)
         let window = Array(rows[request.offset..<end])
-        let shown = request.detail == .summary ? window.map(summarised) : window
+        let shown = request.detail == .summary ? window.map { summarised($0, fetch: fetch) } : window
         let next = end < total ? ListCursor(tool: request.tool, offset: end) : nil
         return ListPage(
             rows: shown, offset: request.offset, total: total, detail: request.detail, next: next)
     }
 
-    /// A row with its long string fields cut, and a `truncated` list naming which.
+    /// A row with its long string fields cut, `truncated` naming which, and `fetch` saying how
+    /// to read the row whole.
     ///
-    /// Only strings are cut. A number, a bool or a nested object is left alone: cutting those
-    /// changes their type or their meaning, and the cost a page is fighting is prose.
-    static func summarised(_ row: JSONValue) -> JSONValue {
+    /// Only STRINGS are cut, at any depth up to ``summaryDepth``. A number or a bool is left
+    /// alone — cutting those changes their value rather than shortening it — and a nested object
+    /// is descended into rather than trimmed, so the row keeps its shape and a reader of
+    /// `metadata.status` still finds it where it was. A cut field is named by its full dotted
+    /// path, because `body` alone does not say which of two `body` fields was shortened.
+    static func summarised(
+        _ row: JSONValue, fetch: (@Sendable (JSONValue) -> String?)? = nil
+    ) -> JSONValue {
         guard case .object(let fields) = row else { return row }
-        var cut: [String: JSONValue] = [:]
         var truncated: [String] = []
-        for (key, value) in fields {
-            guard case .string(let text) = value, text.count > summaryFieldCharacters else {
-                cut[key] = value
-                continue
-            }
-            cut[key] = .string(String(text.prefix(summaryFieldCharacters)) + "…")
-            truncated.append(key)
-        }
-        if !truncated.isEmpty {
-            cut["truncated"] = .array(truncated.sorted().map { .string($0) })
-        }
+        var cut = shorten(fields, path: "", depth: 0, truncated: &truncated)
+        guard !truncated.isEmpty else { return .object(cut) }
+        cut["truncated"] = .array(truncated.sorted().map { .string($0) })
+        if let hint = fetch?(row) { cut["fetch"] = .string(hint) }
         return .object(cut)
+    }
+
+    private static func shorten(
+        _ fields: [String: JSONValue], path: String, depth: Int, truncated: inout [String]
+    ) -> [String: JSONValue] {
+        var result: [String: JSONValue] = [:]
+        for (key, value) in fields {
+            let name = path.isEmpty ? key : "\(path).\(key)"
+            switch value {
+            case .string(let text) where text.count > summaryFieldCharacters:
+                result[key] = .string(String(text.prefix(summaryFieldCharacters)) + "…")
+                truncated.append(name)
+            case .object(let nested) where depth + 1 < summaryDepth:
+                result[key] = .object(
+                    shorten(nested, path: name, depth: depth + 1, truncated: &truncated))
+            default:
+                result[key] = value
+            }
+        }
+        return result
     }
 
     /// The `_meta` block describing a page, for a program.

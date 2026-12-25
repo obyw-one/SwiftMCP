@@ -111,6 +111,38 @@ struct PointerGateTests {
         #expect(PointerGatedTool<BulkyTool>.description == BulkyTool.description)
     }
 
+    @Test("the envelope names the tool THIS server serves, not a hardcoded one")
+    func theRetrievalToolNameIsTheCallers() async throws {
+        let gate = PointerGate(
+            store: InMemoryResultStore(), retrievalToolName: "chat.fetch_result")
+        let answer = text(of: await gate.apply(toolName: "bulky", result: ToolResultBuilder.success(bulk)))
+        #expect(answer.contains("retrieve: chat.fetch_result"))
+        #expect(!answer.contains("retrieve: fetch_result"))
+    }
+
+    @Test("a gateway reuses the BODY under its own tool name, errors included")
+    func theBodyIsReusableUnderAnotherName() async throws {
+        let refused = await ResultFetch.answer(
+            arguments: .object(["id": .string("nonsense")]), store: InMemoryResultStore(),
+            toolName: "chat.fetch_result")
+        #expect(refused.objectValue?["isError"] == .bool(true))
+        #expect(text(of: refused).hasPrefix("chat.fetch_result:"))
+    }
+
+    @Test("the tool and the extracted body answer identically")
+    func theToolIsOnlyAShell() async throws {
+        let store = InMemoryResultStore()
+        try await store.save(ResultPointer.id(for: bulk), text: bulk)
+        let arguments = JSONValue.object([
+            "id": .string(ResultPointer.id(for: bulk)), "offset": .integer(8),
+            "length": .integer(7),
+        ])
+        let viaTool = try await FetchResultTool(store: store).handle(arguments, context: context)
+        let viaBody = await ResultFetch.answer(arguments: arguments, store: store)
+        #expect(viaTool == viaBody)
+        #expect(text(of: viaTool) == "payload")
+    }
+
     @Test("the same payload always mints the same pointer")
     func pointersAreContentAddressed() {
         #expect(ResultPointer.id(for: bulk) == ResultPointer.id(for: bulk))
@@ -221,90 +253,5 @@ struct FetchResultToolTests {
         let result = try await FetchResultTool(store: store)
             .handle(.object(["id": .string(advertised)]), context: context)
         #expect(text(of: result) == bulk)
-    }
-}
-
-// MARK: - The catalogue
-
-@Suite("Tool listing — summaries in the catalogue, the rest on describe")
-struct ToolListingTests {
-
-    private func server(_ listing: ToolListing) async throws -> MCPServer {
-        let server = MCPServer(name: "t", version: "1", toolListing: listing)
-        try await server.register(BulkyTool())
-        try await server.register(SmallTool())
-        return server
-    }
-
-    @Test("the default is unchanged: full descriptions, as every client already reads")
-    func fullIsTheDefault() async throws {
-        let listed = try await server(.full).descriptors()
-        #expect(listed.first { $0.name == "bulky" }?.description == BulkyTool.description)
-    }
-
-    @Test("summaries mode lists the one-liner in the description field")
-    func summariesModeSubstitutes() async throws {
-        let listed = try await server(.summaries).descriptors()
-        #expect(listed.first { $0.name == "bulky" }?.description == BulkyTool.summary)
-    }
-
-    @Test("and a summaries catalogue is smaller than a full one — the whole point")
-    func summariesAreCheaper() async throws {
-        let full = try await server(.full).descriptors()
-        let brief = try await server(.summaries).descriptors()
-        let size = { (d: [MCPToolDescriptor]) throws -> Int in
-            try JSONCodec().encode(MCPToolDescriptor.toolsListResult(d)).count
-        }
-        #expect(try size(brief) < size(full))
-    }
-
-    @Test("the full text is still there for describe, whatever the listing mode")
-    func fullDescriptorsIgnoreTheMode() async throws {
-        let full = try await server(.summaries).fullDescriptors()
-        #expect(full.first { $0.name == "bulky" }?.description == BulkyTool.description)
-    }
-
-    @Test("describe_tool returns the full description and the schema")
-    func describeServesTheRest() async throws {
-        let server = try await server(.summaries)
-        let tool = DescribeToolTool { await server.fullDescriptors() }
-        let result = try await tool.handle(.object(["name": .string("bulky")]), context: context)
-        let content = try #require(result.objectValue?["structuredContent"]?.objectValue)
-        #expect(content["description"] == .string(BulkyTool.description))
-        #expect(content["summary"] == .string(BulkyTool.summary))
-        #expect(content["inputSchema"] != nil)
-    }
-
-    @Test("describe_tool on an unknown name suggests the near misses")
-    func describeSuggests() async throws {
-        let server = try await server(.summaries)
-        let tool = DescribeToolTool { await server.fullDescriptors() }
-        let result = try await tool.handle(.object(["name": .string("bulk")]), context: context)
-        #expect(result.objectValue?["isError"] == .bool(true))
-        #expect(text(of: result).contains("bulky"))
-    }
-
-    @Test("doctor reports a missing summary ONLY when the server lists summaries")
-    func doctorReportsOnlyWhereItMatters() async throws {
-        let bare = MCPServer(name: "t", version: "1", toolListing: .summaries)
-        struct NoSummary: MCPTool {
-            static let name = "nosummary"
-            static let description = "No summary declared."
-            static let inputSchema: JSONValue = MCPToolDescriptor.emptyObjectSchema
-            func handle(_: JSONValue?, context _: MCPContext) async throws -> JSONValue {
-                ToolResultBuilder.success("ok")
-            }
-        }
-        try await bare.register(NoSummary())
-        #expect(await bare.doctor().contains { $0.message.contains("nosummary") })
-
-        let quiet = MCPServer(name: "t", version: "1", toolListing: .full)
-        try await quiet.register(NoSummary())
-        #expect(await quiet.doctor().isEmpty)
-    }
-
-    @Test("a tool WITH a summary raises nothing")
-    func aGoodToolIsQuiet() async throws {
-        #expect(try await server(.summaries).doctor().isEmpty)
     }
 }

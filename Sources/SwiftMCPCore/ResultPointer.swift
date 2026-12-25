@@ -3,17 +3,24 @@
 // Lifted from shikki-chat-mcp's private Pointer/ (spec 79ab96de W5) so every SwiftMCP server
 // gets the saving, not just the gateway that happened to write it.
 //
-// ONE DELIBERATE CHANGE ON THE WAY OVER: the original stored results in a CoreKit
-// `AsyncCacheRepository<String>`, which would have put CoreKit's cache stack on the dependency
-// list of every server that merely wants the gate. The store is a PROTOCOL here, and the
-// CoreKit-backed implementation stays with the consumer that wants that backing. SwiftMCPServer
-// keeps the two dependencies it already had.
+// TWO DELIBERATE CHANGES ON THE WAY OVER.
+//
+// The store is a PROTOCOL, not CoreKit's `AsyncCacheRepository`, which would have put CoreKit's
+// cache stack on the dependency list of every consumer that merely wants the gate. The
+// CoreKit-backed implementation stays with the consumer that wants that backing.
+//
+// And it lives in CORE, not Server, although the spec placed it in Server. The consumer that
+// needs it most is shikki-chat-mcp, a GATEWAY that deliberately depends on SwiftMCPCore alone:
+// "transports belong to the downstream binary that hosts this gateway; only the shared
+// vocabulary lives here." A result pointer is shared vocabulary — it needs `JSONValue`, the
+// `MCPTool` protocol and a hash, and nothing a transport owns. Shipped in Server it would have
+// been unreachable by the one repo W6 asks to delete its private copy, which is the kind of
+// mistake that only shows up when the consumption is actually attempted.
 
 import struct CoreKit.DoctorFinding
 import enum CoreKit.JSONValue
 import CryptoKit
 import Foundation
-import SwiftMCPCore
 
 // MARK: - Pointer identity
 
@@ -94,22 +101,30 @@ public struct PointerPolicy: Sendable, Equatable {
 public struct PointerGate: Sendable {
     private let policy: PointerPolicy
     private let store: any ResultStore
+    private let retrievalToolName: String
     private let log: @Sendable (String) -> Void
 
+    /// - Parameter retrievalToolName: the name of the tool that reads a pointer back ON THIS
+    ///   SERVER. A gateway that namespaces its tools serves `chat.fetch_result`, not
+    ///   `fetch_result`, and an envelope naming a tool the server does not have sends a model to
+    ///   a call that cannot succeed — so the name is the caller's to state, not this type's to
+    ///   assume.
     public init(
         policy: PointerPolicy = PointerPolicy(),
         store: any ResultStore,
+        retrievalToolName: String = FetchResultTool.name,
         log: @escaping @Sendable (String) -> Void = { _ in }
     ) {
         self.policy = policy
         self.store = store
+        self.retrievalToolName = retrievalToolName
         self.log = log
     }
 
     /// The call that fetches a stored payload — one spelling, used in the envelope and nowhere
     /// else, so the text a model is told to send is the text the tool accepts.
-    public static func retrievalCommand(id: String) -> String {
-        #"\#(FetchResultTool.name) {"id": "\#(id)"}"#
+    public static func retrievalCommand(id: String, tool: String = FetchResultTool.name) -> String {
+        #"\#(tool) {"id": "\#(id)"}"#
     }
 
     public func apply(toolName: String, result: JSONValue) async -> JSONValue {
@@ -127,7 +142,7 @@ public struct PointerGate: Sendable {
             [\(toolName): \(size) bytes stored, not inlined]
             head: \(String(text.prefix(policy.headCharacters)))
             pointer: \(id)
-            retrieve: \(Self.retrievalCommand(id: id))
+            retrieve: \(Self.retrievalCommand(id: id, tool: retrievalToolName))
             """
         return ToolResultBuilder.success(envelope)
     }
@@ -175,17 +190,41 @@ public struct PointerGatedTool<Base: MCPTool>: MCPTool {
 
 // MARK: - fetch_result
 
-/// `fetch_result` — returns a stored payload by id, by window. Never gated: it would loop.
-public struct FetchResultTool: MCPTool {
-    public static let name = "fetch_result"
-    public static let summary = "Read a stored bulky result by its pointer id, optionally windowed."
-    public static let description = """
-        Returns the payload a previous tool stored instead of inlining it. Give the pointer id \
-        the bulky result came back with. `offset` is the first character wanted (default 0) and \
-        `length` how many from there (default all of the rest), so a large payload is read in \
-        windows rather than in one piece.
-        """
-    public static let capability: MCPToolCapability = .read
+/// Reading a stored payload back: the whole body of `fetch_result`, callable on its own.
+///
+/// Extracted because a gateway cannot always adopt the tool: its tools are namespaced, so it
+/// must serve `chat.fetch_result` and renaming that would break every client it has. What it
+/// needs to stop duplicating is the LOGIC — the id check, the three failure modes, the window —
+/// not the thirty-line shell. So the shell is the thing it keeps, and this is the thing it calls.
+public enum ResultFetch: Sendable {
+
+    /// - Parameter toolName: the serving tool's own name, used only to prefix its errors, so a
+    ///   refusal names the tool the caller actually invoked.
+    public static func answer(
+        arguments: JSONValue?, store: any ResultStore, toolName: String = FetchResultTool.name
+    ) async -> JSONValue {
+        let fields = arguments?.objectValue ?? [:]
+        guard let id = fields["id"]?.stringValue else {
+            return ToolResultBuilder.error("\(toolName): 'id' is required")
+        }
+        guard ResultPointer.isValid(id) else {
+            return ToolResultBuilder.error(
+                "\(toolName): '\(id)' is not a pointer id (expected res_ + 16 hex)")
+        }
+        let stored: String?
+        do { stored = try await store.load(id) } catch {
+            return ToolResultBuilder.error("\(toolName): could not read '\(id)': \(error)")
+        }
+        guard let text = stored else {
+            return ToolResultBuilder.error(
+                "\(toolName): no stored result for '\(id)' (never stored, or it has expired)")
+        }
+        let offset = max(0, fields["offset"]?.intValue ?? 0)
+        let length = max(0, fields["length"]?.intValue ?? text.count)
+        return ToolResultBuilder.success(String(text.dropFirst(offset).prefix(length)))
+    }
+
+    /// The arguments every spelling of this tool takes.
     public static let inputSchema: JSONValue = .object([
         "type": .string("object"),
         "required": .array([.string("id")]),
@@ -204,30 +243,26 @@ public struct FetchResultTool: MCPTool {
             ]),
         ]),
     ])
+}
+
+/// `fetch_result` — returns a stored payload by id, by window. Never gated: it would loop.
+public struct FetchResultTool: MCPTool {
+    public static let name = "fetch_result"
+    public static let summary = "Read a stored bulky result by its pointer id, optionally windowed."
+    public static let description = """
+        Returns the payload a previous tool stored instead of inlining it. Give the pointer id \
+        the bulky result came back with. `offset` is the first character wanted (default 0) and \
+        `length` how many from there (default all of the rest), so a large payload is read in \
+        windows rather than in one piece.
+        """
+    public static let capability: MCPToolCapability = .read
+    public static let inputSchema: JSONValue = ResultFetch.inputSchema
 
     private let store: any ResultStore
 
     public init(store: any ResultStore) { self.store = store }
 
     public func handle(_ params: JSONValue?, context _: MCPContext) async throws -> JSONValue {
-        let fields = params?.objectValue ?? [:]
-        guard let id = fields["id"]?.stringValue else {
-            return ToolResultBuilder.error("\(Self.name): 'id' is required")
-        }
-        guard ResultPointer.isValid(id) else {
-            return ToolResultBuilder.error(
-                "\(Self.name): '\(id)' is not a pointer id (expected res_ + 16 hex)")
-        }
-        let stored: String?
-        do { stored = try await store.load(id) } catch {
-            return ToolResultBuilder.error("\(Self.name): could not read '\(id)': \(error)")
-        }
-        guard let text = stored else {
-            return ToolResultBuilder.error(
-                "\(Self.name): no stored result for '\(id)' (never stored, or it has expired)")
-        }
-        let offset = max(0, fields["offset"]?.intValue ?? 0)
-        let length = max(0, fields["length"]?.intValue ?? text.count)
-        return ToolResultBuilder.success(String(text.dropFirst(offset).prefix(length)))
+        await ResultFetch.answer(arguments: params, store: store, toolName: Self.name)
     }
 }
