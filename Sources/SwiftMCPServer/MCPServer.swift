@@ -47,6 +47,7 @@ public actor MCPServer {
     private var requestCount: Int = 0
     private let logger: Logger
     private var framingMode: FramingMode?  // Auto-detected on first message
+    private let toolListing: ToolListing
 
     // MARK: - Init
 
@@ -63,7 +64,8 @@ public actor MCPServer {
         protocolVersion: String = MCPProtocolRevision.default.rawValue,
         instructions: String? = nil,
         callPolicy: ToolCallPolicy = .passthrough,
-        outputRenderer: any MCPOutputRendering = CompactJSONOutput()
+        outputRenderer: any MCPOutputRendering = CompactJSONOutput(),
+        toolListing: ToolListing = .full
     ) {
         self.serverName = name
         self.serverVersion = version
@@ -71,6 +73,7 @@ public actor MCPServer {
         self.instructions = instructions
         self.callPolicy = callPolicy
         self.outputRenderer = outputRenderer
+        self.toolListing = toolListing
         self.logger = Logger(label: "swiftmcp.\(name)")
     }
 
@@ -123,6 +126,11 @@ public actor MCPServer {
         var findings: [DoctorFinding] = []
         for name in registrationOrder {
             guard let entry = tools[name] else { continue }
+            // WHY: only a server that LISTS summaries is harmed by a missing one (spec 79ab96de BR-TN-09).
+            if toolListing == .summaries,
+               let problem = MCPToolSummary.problem(summary: entry.summary, name: name) {
+                findings.append(DoctorFinding(message: problem, severity: .warn))
+            }
             do {
                 findings += try await entry.doctor()
             } catch {
@@ -533,9 +541,13 @@ public actor MCPServer {
     /// filter this server's catalogue (a gateway, a test) can read it
     /// without building a request.
     public func descriptors() -> [MCPToolDescriptor] {
-        tools.values
-            .sorted { $0.name < $1.name }
-            .map(\.descriptor)
+        let all = tools.values.sorted { $0.name < $1.name }.map(\.descriptor)
+        return toolListing == .summaries ? all.map(\.listed) : all
+    }
+
+    /// Every tool's FULL advertisement, whatever the listing mode — what a describe call serves.
+    public func fullDescriptors() -> [MCPToolDescriptor] {
+        tools.values.sorted { $0.name < $1.name }.map(\.descriptor)
     }
 
     private func handleToolsCall(_ request: JSONRPCRequest) async -> JSONRPCResponse {

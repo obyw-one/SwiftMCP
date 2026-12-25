@@ -70,6 +70,14 @@ public struct MCPToolDescriptor: Sendable, Equatable, Codable, Identifiable {
     /// never branch on nil just to concatenate a string.
     public let description: String
 
+    /// The one-line catalogue form, or `""` when the tool declares none.
+    ///
+    /// NOT on the wire by default. A descriptor decoded from someone else's server has no
+    /// summary, and a server that lists summaries puts this in the `description` field rather
+    /// than inventing a key MCP does not define — the protocol has one description slot, so
+    /// "cheap catalogue" means sending the short text in it, not adding a second field.
+    public let summary: String
+
     /// JSON Schema for the tool's input parameters.
     public let inputSchema: JSONValue
     /// What a caller must be allowed to do to invoke this tool. Defaults to
@@ -85,12 +93,37 @@ public struct MCPToolDescriptor: Sendable, Equatable, Codable, Identifiable {
         name: String,
         description: String,
         inputSchema: JSONValue = MCPToolDescriptor.emptyObjectSchema,
-        capability: MCPToolCapability = .unannotated
+        capability: MCPToolCapability = .unannotated,
+        summary: String = ""
     ) {
         self.name = name
         self.description = description
         self.inputSchema = inputSchema
         self.capability = capability
+        self.summary = summary
+    }
+
+    /// This tool as the catalogue lists it: the summary standing in for the full description.
+    ///
+    /// Falls back to the full description when the tool declares no summary, so turning the
+    /// mode on never blanks a tool's only documentation — doctor is what reports the omission.
+    public var listed: MCPToolDescriptor {
+        MCPToolDescriptor(
+            name: name,
+            description: summary.isEmpty ? description : summary,
+            inputSchema: inputSchema,
+            capability: capability,
+            summary: summary)
+    }
+
+    /// The encoded shape, PINNED so adding a local property cannot change it.
+    ///
+    /// `summary` is absent on purpose. It is an authoring concern of the server that owns the
+    /// tool, not something MCP defines, and this type is encoded into artefacts other repos
+    /// compare byte for byte (ShikkiMCP's server-descriptor parity). Relying on the synthesised
+    /// key set would have added `summary` to all of them the moment the property appeared.
+    public enum CodingKeys: String, CodingKey {
+        case name, description, inputSchema, capability
     }
 
     /// Decoded with `capability` OPTIONAL on the wire, and absent meaning ``MCPToolCapability/unannotated``.
@@ -107,6 +140,8 @@ public struct MCPToolDescriptor: Sendable, Equatable, Codable, Identifiable {
         inputSchema = try container.decode(JSONValue.self, forKey: .inputSchema)
         capability =
             try container.decodeIfPresent(MCPToolCapability.self, forKey: .capability) ?? .unannotated
+        // WHY: `summary` is deliberately outside `CodingKeys`, so a decoded descriptor has none.
+        summary = ""
     }
 }
 
@@ -122,7 +157,8 @@ extension MCPToolDescriptor {
             name: T.name,
             description: T.description,
             inputSchema: T.inputSchema,
-            capability: T.capability
+            capability: T.capability,
+            summary: T.summary
         )
     }
 
@@ -139,7 +175,8 @@ extension MCPToolDescriptor {
         self.init(
             name: entry.name,
             description: entry.description,
-            inputSchema: entry.inputSchema
+            inputSchema: entry.inputSchema,
+            summary: entry.summary
         )
     }
 }
