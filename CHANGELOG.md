@@ -42,6 +42,10 @@ its dotted path. The lifted version cut only the top level, so a row whose prose
   Naming a loss in `truncated` without saying how to read the row whole is worse than not
   cutting it.
 
+### Changed: NetKit floor is 3.5.0 (#39)
+
+NetKit 3.5.0 consumes CoreKit's `LockedState` instead of its own lock primitive.
+
 ## 0.17.0 (2026-12-25): a cheap catalogue, a bulky result that waits outside the context, and a list that pages
 
 Additive. Every default is the current behaviour: a server that opts into nothing reads and
