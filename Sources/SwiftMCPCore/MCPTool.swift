@@ -64,6 +64,16 @@ public protocol MCPTool: Sendable {
     static var name: String { get }
     /// Human-readable description surfaced in `tools/list`.
     static var description: String { get }
+    /// ONE LINE, at most ``MCPToolSummary/maximumCharacters`` characters, for the catalogue.
+    ///
+    /// A server that lists summaries sends this instead of ``description``, and serves the full
+    /// text through its describe tool. That is the whole saving: a catalogue costs one line per
+    /// tool rather than a page, and the page is still one call away for the tool actually chosen.
+    ///
+    /// Empty by default so an existing tool keeps compiling; ``doctor()`` reports the omission
+    /// rather than a build break, because a server with fifty tools adopts this one tool at a
+    /// time and a compile error would force all fifty into one commit.
+    static var summary: String { get }
     /// JSON Schema for the tool's input parameters. Use `.object([...])` literals.
     /// See `ToolResultBuilder` for the standard result shapes.
     static var inputSchema: JSONValue { get }
@@ -80,9 +90,36 @@ public protocol MCPTool: Sendable {
 }
 
 extension MCPTool {
+    public static var summary: String { "" }
+
     public func doctor() async throws -> [DoctorFinding] { [] }
 
     public func teardown() async {}
+}
+
+/// The rule a listed summary obeys, in one place so the protocol, the doctor check and the
+/// ratchet cannot disagree about it.
+public enum MCPToolSummary {
+    /// BR-TN-09's budget: a catalogue line a model reads at a glance.
+    public static let maximumCharacters = 120
+
+    /// What is wrong with `summary` for a tool named `name`, or nil when it passes.
+    ///
+    /// Three ways to fail, kept distinct because the remedy differs: absent (write one), too
+    /// long (shorten it), and multi-line (a catalogue column cannot hold a paragraph).
+    public static func problem(summary: String, name: String) -> String? {
+        let trimmed = summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return "\(name) has no summary: tools/list cannot be cheap until every tool has one line"
+        }
+        if trimmed.count > maximumCharacters {
+            return "\(name) summary is \(trimmed.count) characters, over the \(maximumCharacters) allowed"
+        }
+        if trimmed.contains("\n") {
+            return "\(name) summary is more than one line"
+        }
+        return nil
+    }
 }
 
 // MARK: - MCPToolDefinition (type-erased registration entry)
@@ -92,6 +129,8 @@ extension MCPTool {
 public struct MCPToolEntry: Sendable {
     public let name: String
     public let description: String
+    /// The one-line catalogue form; empty when the tool has not declared one.
+    public let summary: String
     public let inputSchema: JSONValue
     public let handler: @Sendable (JSONValue?, MCPContext) async throws -> JSONValue
     public let doctor: @Sendable () async throws -> [DoctorFinding]
@@ -101,6 +140,7 @@ public struct MCPToolEntry: Sendable {
         let toolType = type(of: tool)
         self.name = toolType.name
         self.description = toolType.description
+        self.summary = toolType.summary
         self.inputSchema = toolType.inputSchema
         // Capture the tool instance in the closure for its lifetime.
         self.handler = { params, ctx in

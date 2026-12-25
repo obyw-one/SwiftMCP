@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.17.0 (2026-12-25): a cheap catalogue, a bulky result that waits outside the context, and a list that pages
+
+Additive. Every default is the current behaviour: a server that opts into nothing reads and
+answers exactly as it does today. Spec 79ab96de W5 — all three of these existed privately in a
+downstream repo, and the point of lifting them is that the next server does not write a fourth.
+
+### Added: `MCPTool.summary` and `ToolListing`
+
+A tool declares a one-line `summary` (at most `MCPToolSummary.maximumCharacters` = 120) beside
+its full `description`. A server built with `toolListing: .summaries` sends the summary in the
+catalogue's description field; `DescribeToolTool` (`describe_tool`) serves the full text and
+schema for the one tool a caller has actually chosen.
+
+- **`.full` is the default.** This changes what every client of a server reads, so it is opted
+  into per server, never inherited.
+- **A tool with no summary still lists its full description.** Blanking it would turn a missing
+  line into a tool a model cannot understand at all; `MCPServer.doctor()` reports the omission
+  instead, and only on a server that lists summaries — where it is actually load-bearing.
+- **`inputSchema` stays in `tools/list`.** MCP requires it, and a client cannot build a valid
+  call without it. The saving is on prose, which is where the bytes are.
+- **The saving is proportional to how long the descriptions are.** Measured on this repo's own
+  `swift-lsp-mcp`: 4 tools, 907-byte `tools/list`, of which 177 bytes are descriptions and 491
+  are schemas — summaries save nothing there, which is precisely why a small server should
+  leave the default alone.
+- `MCPToolDescriptor.CodingKeys` is now explicit and **excludes** `summary`. The synthesised key
+  set would otherwise have added it to every encoded descriptor the moment the property existed.
+
+### Added: `PointerGate`, `ResultStore` and `fetch_result`
+
+A result over `PointerPolicy.thresholdBytes` (default 4 096) is stored and replaced by head +
+pointer + the exact retrieval call. `FetchResultTool` reads it back whole or by `offset`/`length`.
+
+- **The gate fails OPEN at every step.** A store that refuses, a result it cannot read: each
+  returns the ORIGINAL answer. An optimisation that can lose a caller's answer is a bug.
+- **An error is never stored**, however bulky — a caller must see what went wrong.
+- **The store is a protocol**, not a CoreKit `AsyncCacheRepository`, so `SwiftMCPServer` keeps
+  the dependencies it already had. `InMemoryResultStore` ships for servers and tests that want
+  no backing; a consumer that wants a disk cache supplies its own.
+- Pointer ids are content-addressed (`res_` + 16 hex of SHA-256) and **validated at the door**,
+  because the id becomes a path in any file-backed store.
+
+### Added: `ListPaging`
+
+`ListPaging.page(_:rows:)` cuts a list to one page, with `summary` detail trimming long string
+fields and naming them in `truncated`.
+
+- **It pages over ROWS, never over a rendering.** The implementation this was lifted from
+  rebuilt its rows by decoding `content[0].text` as JSON, which coupled it to how the result
+  happened to be rendered: when that repo's list answers became TOON the decode failed, the
+  pager returned the result untouched, and paging silently switched itself off — no error, no
+  red test, because that fall-through is also the legitimate "not a list" path.
+- A full-detail page large enough for the list **equals one unpaged call**, which is the
+  property a caller relies on when it stops paging, and it is pinned by a test.
+- Cursors are hex, carry their tool, and are **refused when replayed against another tool** —
+  a foreign cursor would answer the wrong rows from a perfectly valid offset.
+
 ## 0.16.0 (2026-12-24): the Streamable HTTP server answers only an authorised client
 
 Additive. No public API is removed, and a server that does not wire an authorizer keeps its
