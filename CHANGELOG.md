@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: a cheap catalogue, a bulky result that waits outside the context, and a list that pages
+## 0.17.0 (2026-12-25): a cheap catalogue, a bulky result that waits outside the context, and a list that pages
 
 Additive. Every default is the current behaviour: a server that opts into nothing reads and
 answers exactly as it does today. Spec 79ab96de W5 — all three of these existed privately in a
