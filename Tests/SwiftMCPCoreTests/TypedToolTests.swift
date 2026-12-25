@@ -224,7 +224,13 @@ struct TypedToolTests {
 
     @Test("a tool with no argument has a schema with no property and no finding")
     func noInput() async throws {
-        #expect(NothingTool.inputSchema == .object(["type": .string("object"), "properties": .object([:])]))
+        // WHY: written even when empty, so a client can tell "nothing required" from "unsaid".
+        #expect(
+            NothingTool.inputSchema == .object([
+                "type": .string("object"),
+                "properties": .object([:]),
+                "required": .array([]),
+            ]))
         #expect(try await NothingTool().doctor().isEmpty)
         let reply = try await NothingTool().handle(.object([:]), context: context)
         #expect(reply["isError"]?.boolValue == false)
@@ -237,5 +243,109 @@ struct TypedToolTests {
         #expect(reply["structuredContent"] == nil)
         #expect(reply["content"]?.arrayValue?.first?["text"]?.stringValue == "2 items\n[\"a\",\"b\"]")
         #expect(reply["isError"]?.boolValue != true)
+    }
+}
+
+// MARK: - DerivedSchema (spec 79ab96de W8)
+
+/// An input with a bound a `Decodable` cannot express and a rule relating two arguments.
+private struct BoundedInput: MCPToolInput, MCPArgumentConstraining, MCPSchemaRefining {
+    let reason: String
+    let leaseSeconds: Int?
+
+    enum CodingKeys: String, MCPToolArgument, CodingKey, CaseIterable {
+        case reason
+        case leaseSeconds = "lease_seconds"
+
+        var help: String {
+            switch self {
+            case .reason: "why the wave was released"
+            case .leaseSeconds: "how long the claim lasts"
+            }
+        }
+    }
+
+    static let argumentConstraints: [String: [String: JSONValue]] = [
+        "reason": ["minLength": .integer(1)],
+        "lease_seconds": ["minimum": .integer(30), "maximum": .integer(86400)],
+    ]
+
+    static let schemaRefinements: [String: JSONValue] = [
+        "anyOf": .array([
+            .object(["required": .array([.string("reason")])]),
+            .object(["required": .array([.string("lease_seconds")])]),
+        ]),
+    ]
+}
+
+private struct PlainInput: MCPToolInput {
+    let text: String
+    enum CodingKeys: String, MCPToolArgument, CodingKey, CaseIterable {
+        case text
+        var help: String { "the text to echo" }
+    }
+}
+
+@Suite("Derived schema")
+struct DerivedSchemaTests {
+
+    @Test("a contract derives its schema without being a tool")
+    func contractDerivesWithoutBeingATool() throws {
+        let schema = PlainInput.derivedSchema
+        let text = try #require(schema[SchemaKeyword.properties]?[ "text"]?.objectValue)
+        #expect(text[SchemaKeyword.description]?.stringValue == "the text to echo")
+    }
+
+    @Test("a declared bound reaches the property it bounds")
+    func boundsReachTheirProperty() throws {
+        let properties = try #require(BoundedInput.derivedSchema[SchemaKeyword.properties]?.objectValue)
+        #expect(try #require(properties["reason"]?.objectValue)["minLength"] == .integer(1))
+        let lease = try #require(properties["lease_seconds"]?.objectValue)
+        #expect(lease["minimum"] == .integer(30))
+        #expect(lease["maximum"] == .integer(86400))
+        // WHY: a bound must decorate the property, never replace what the probe read.
+        #expect(lease[SchemaKeyword.description]?.stringValue == "how long the claim lasts")
+    }
+
+    @Test("a rule relating two arguments lands on the object, not on a property")
+    func refinementLandsOnTheObject() throws {
+        let schema = BoundedInput.derivedSchema
+        #expect(schema["anyOf"]?.arrayValue?.count == 2)
+        #expect(schema[SchemaKeyword.properties]?["anyOf"] == nil)
+    }
+
+    @Test("required is always written, and sorted — a set has no order")
+    func requiredIsAlwaysWrittenAndSorted() throws {
+        // WHY: the probe omits `required` when empty, which reads as "the server forgot to say".
+        let optionalOnly = try #require(OptionalOnlyInput.derivedSchema[SchemaKeyword.required]?.arrayValue)
+        #expect(optionalOnly.isEmpty)
+        let bounded = try #require(BoundedInput.derivedSchema[SchemaKeyword.required]?.arrayValue)
+        #expect(bounded.compactMap(\.stringValue) == ["reason"])
+    }
+
+    @Test("a tool's inputSchema IS its input's derived schema — one decoration, not two")
+    func toolSchemaIsTheDerivedSchema() {
+        #expect(BoundedTool.inputSchema == BoundedInput.derivedSchema)
+    }
+}
+
+private struct OptionalOnlyInput: MCPToolInput {
+    let note: String?
+    enum CodingKeys: String, MCPToolArgument, CodingKey, CaseIterable {
+        case note
+        var help: String { "an optional note" }
+    }
+}
+
+private struct BoundedOutput: Codable, Sendable {
+    let ok: Bool
+}
+
+private struct BoundedTool: TypedMCPTool {
+    static let name = "bounded"
+    static let description = "A tool whose input carries bounds."
+
+    func run(_ input: BoundedInput, context _: MCPContext) async throws -> TypedToolReply<BoundedOutput> {
+        TypedToolReply(summary: input.reason, output: BoundedOutput(ok: true))
     }
 }

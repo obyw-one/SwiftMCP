@@ -5,7 +5,6 @@ import Logging
 import Testing
 
 @testable import SwiftMCPCore
-@testable import SwiftMCPServer
 
 // MARK: - Fixtures
 

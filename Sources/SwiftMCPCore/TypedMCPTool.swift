@@ -45,17 +45,13 @@ extension MCPContractTool {
 extension TypedMCPTool {
     public static var outputRenderer: (any MCPOutputRendering)? { nil }
 
-    public static var inputSchema: JSONValue {
-        let derived = ToolSchemaProbe.schema(for: Input.self)
-        guard var object = derived.objectValue, var properties = object["properties"]?.objectValue else { return derived }
-        for argument in Input.CodingKeys.allCases where !argument.help.isEmpty {
-            guard var property = properties[argument.rawValue]?.objectValue else { continue }
-            property["description"] = .string(argument.help)
-            properties[argument.rawValue] = .object(property)
-        }
-        object["properties"] = .object(properties)
-        return .object(object)
-    }
+    /// The derived schema of `Input`.
+    ///
+    /// The decoration itself lives on `MCPToolInput.derivedSchema`, where a contract type can
+    /// reach it without being a tool. Calling it here is what keeps the two from drifting: a
+    /// tool and the contract describing the same call now produce the same bytes, and a tool
+    /// gains the argument bounds and object rules this property never applied.
+    public static var inputSchema: JSONValue { Input.derivedSchema }
 
     /// Findings when the arguments declared by `Input.CodingKeys` and the properties the model decodes disagree, or an
     /// argument has no help.
