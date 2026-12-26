@@ -1,3 +1,6 @@
+// WHY: names StreamableRequestHead, which lives behind this same guard in StreamableHTTPHandler.swift — without it 0.16.0-0.19.0 shipped unbuildable off macOS. Covered by T-12.
+#if os(macOS) || os(Linux)
+
 import Foundation
 import SwiftMCPCore
 
@@ -122,3 +125,5 @@ public struct MCPAuthorizationGate: Sendable {
         return authorization
     }
 }
+
+#endif
