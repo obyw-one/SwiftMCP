@@ -34,13 +34,23 @@ public struct DeviceSignatureHeader: Sendable, Equatable {
     public let signature: String
     public let issuedAt: Date
 
-    public init(keyID: String, signature: String, issuedAt: Date) {
+    /// The single-use value a host uses to refuse a REPLAY, absent when the sender sends none.
+    ///
+    /// `issuedAt` bounds how old a credential may be; it cannot stop the same credential being
+    /// presented twice inside that window. Only a value the host records once can, so a host that
+    /// wants replay protection needs this on the wire. SwiftMCP carries it and never interprets
+    /// it: whether a nonce is required, how long it is remembered and what a repeat means are the
+    /// host's decisions, made in `MCPRequestAuthorizing` with the rest of its trust policy.
+    public let nonce: String?
+
+    public init(keyID: String, signature: String, issuedAt: Date, nonce: String? = nil) {
         self.keyID = keyID
         self.signature = signature
         self.issuedAt = issuedAt
+        self.nonce = nonce
     }
 
-    /// Parses `key-id=<id>, signature=<base64>, issued-at=<unix seconds>`.
+    /// Parses `key-id=<id>, signature=<base64>, issued-at=<unix seconds>[, nonce=<value>]`.
     ///
     /// Returns `nil` for anything it cannot read in full. A partially understood credential is never a partial
     /// grant: the caller turns `nil` into a refusal.
@@ -60,7 +70,8 @@ public struct DeviceSignatureHeader: Sendable, Equatable {
               let issued = TimeInterval(issuedRaw)
         else { return nil }
         return DeviceSignatureHeader(
-            keyID: keyID, signature: signature, issuedAt: Date(timeIntervalSince1970: issued))
+            keyID: keyID, signature: signature, issuedAt: Date(timeIntervalSince1970: issued),
+            nonce: fields["nonce"])
     }
 }
 
