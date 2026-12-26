@@ -88,6 +88,32 @@ struct MCPAuthorizationGateTests {
         }
     }
 
+    @Test("a nonce is carried through when the sender sends one")
+    func nonceIsCarried() {
+        let parsed = DeviceSignatureHeader.parse(
+            "key-id=device-1, signature=c2ln, issued-at=1766745600, nonce=abc123")
+        #expect(parsed?.nonce == "abc123")
+        #expect(parsed?.keyID == "device-1")
+    }
+
+    @Test("a header without a nonce still parses, with nonce nil")
+    func nonceIsOptional() {
+        let parsed = DeviceSignatureHeader.parse(
+            "key-id=device-1, signature=c2ln, issued-at=1766745600")
+        #expect(parsed != nil)
+        #expect(parsed?.nonce == nil)
+    }
+
+    @Test("field order does not matter, and an empty nonce is treated as absent")
+    func nonceOrderAndEmptiness() {
+        let reordered = DeviceSignatureHeader.parse(
+            "nonce=xyz, issued-at=1766745600, key-id=device-1, signature=c2ln")
+        #expect(reordered?.nonce == "xyz")
+        // WHY: an empty value is dropped, so it cannot masquerade as a used nonce.
+        #expect(DeviceSignatureHeader.parse(
+            "key-id=device-1, signature=c2ln, issued-at=1766745600, nonce=")?.nonce == nil)
+    }
+
     @Test("T-W11-05: a malformed signature is refused, never read as absent")
     func malformedSignatureIsRefused() async {
         let sut = makeSUT(granting: [.read])
