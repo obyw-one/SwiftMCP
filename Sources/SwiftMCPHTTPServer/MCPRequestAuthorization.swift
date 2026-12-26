@@ -105,18 +105,7 @@ public struct MCPAuthorizationGate: Sendable {
         self.authorizer = authorizer
     }
 
-    #if os(macOS) || os(Linux)
     /// Authorises the request, then checks the tool's capability against what was granted.
-    ///
-    /// macOS and Linux only. `StreamableRequestHead` is declared in
-    /// `StreamableHTTPHandler.swift`, whose whole file sits behind
-    /// `#if os(macOS) || os(Linux)` because it needs NIO, and Package.swift
-    /// conditions the NIO products to those two platforms. This file is not
-    /// guarded, so on iOS, tvOS and visionOS the parameter type vanished while
-    /// its user remained: `cannot find type 'StreamableRequestHead' in scope`,
-    /// which failed CI's consumer-ios step. Guarding this one member keeps the
-    /// rest of the gate — `init`, ``DenyAllAuthorizer``, the refusal paths —
-    /// available on every platform.
     public func admit(
         tool: MCPToolDescriptor, head: StreamableRequestHead
     ) async throws -> MCPAuthorization {
@@ -132,5 +121,4 @@ public struct MCPAuthorizationGate: Sendable {
         }
         return authorization
     }
-    #endif
 }
