@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.19.0 (2026-12-26): one schema derivation, reachable without being a tool
+
+`TypedMCPTool.inputSchema` applied the `CodingKeys.help` decoration inside itself, which a type
+could only reach by BEING a tool. A contract type that merely describes a call — the kind a server
+shares with its clients — had no way to derive the schema the server advertises, so ShikkiMCP grew
+a second copy of the decoration to work around it. Two spellings of one derivation drift, and the
+one a client's model reads is the one nobody tests.
+
+### Added: `MCPToolInput.derivedSchema`
+
+The derivation now lives in `SwiftMCPCore` and `TypedMCPTool.inputSchema` calls it, so there is one
+decoration rather than two. No new dependency: `SwiftMCPCore` already links CoreKit and
+`ToolSchemaProbe` already speaks `JSONValue`.
+
+Two protocols come with it, for what a `Decodable` cannot express:
+
+- `MCPArgumentConstraining` — bounds per argument, keyed by wire name. The probe reads a field's
+  TYPE, not what makes a value valid: that a reason may not be empty, or a lease lasts 30s to a day.
+- `MCPSchemaRefining` — keywords about the OBJECT. A rule relating two arguments has no property to
+  live on; `anyOf` across `content_md` / `content_sha256` is the case that forced it.
+
+`SchemaKeyword` names the JSON Schema words the derivation writes, so a keyword is spelled once.
+
+### Changed: `required` is always written, and sorted
+
+A no-argument tool now advertises `"required": []` where the keyword was previously omitted. The
+two are semantically identical in JSON Schema, but the bytes differ — the reason this is a minor
+rather than a patch. The probe omitted the keyword when empty, so a client could not tell "nothing
+is required" from "the server did not say", and a tool's schema could not be byte-equal to its
+input's `derivedSchema`. Sorted because a set has no order.
+
+Every `TypedMCPTool` picks up the bounds and object rules for free; no call site changes.
+
+### Fixed: `SwiftMCPCoreTests` could not compile
+
+`ResultPointerTests.swift` carried `@testable import SwiftMCPServer` while the target declares only
+`SwiftMCPCore`, `CoreKit` and `CoreKitTestSupport` — an import left behind by 0.18.0's move of the
+result pointer INTO Core. It is vestigial, and `kagami test --scope SwiftMCPCore` could not build
+until it went.
+
 ## 0.18.0 (2026-12-25): the pointer moves to Core, the pager stops losing the big field
 
 Additive, and every default is 0.17.0's behaviour. This is what 0.17.0 needed before its first
