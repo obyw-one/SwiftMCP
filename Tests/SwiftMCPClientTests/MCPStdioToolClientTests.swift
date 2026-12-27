@@ -30,14 +30,23 @@ final class ScriptedLineTransport: MCPLineTransport, Sendable {
     private let state = LockedState(State())
     private let answers: [String: Answer]
     private let noise: [String]
+    private let replyDelay: Duration
     private let codec = JSONCodec()
 
     /// - Parameters:
     ///   - answers: what to reply per method; a method with no entry is never answered.
     ///   - noise: lines written before each reply — a banner, a notification, a progress line.
-    init(answers: [String: Answer], noise: [String] = [], stderrTail: String = "", alive: Bool = true) {
+    ///   - replyDelay: how long the scripted server takes to answer. The default answers inside
+    ///     `send(_:)`, which queues the reply BEFORE the caller can suspend — so a client bug that
+    ///     needs two requests genuinely in flight cannot reproduce against it. A non-zero delay is
+    ///     what a real server does and is what lets a second request be admitted mid-flight.
+    init(
+        answers: [String: Answer], noise: [String] = [], stderrTail: String = "", alive: Bool = true,
+        replyDelay: Duration = .zero
+    ) {
         self.answers = answers
         self.noise = noise
+        self.replyDelay = replyDelay
         state.withLock {
             $0.alive = alive
             $0.tail = stderrTail
@@ -70,9 +79,22 @@ final class ScriptedLineTransport: MCPLineTransport, Sendable {
         case .silence:
             return
         case .result(let value):
-            feed(JSONRPCResponse(id: id, result: value))
+            answer(JSONRPCResponse(id: id, result: value))
         case .failure(let code, let message):
-            feed(JSONRPCResponse(id: id, error: MCPError(code: code, message: message)))
+            answer(JSONRPCResponse(id: id, error: MCPError(code: code, message: message)))
+        }
+    }
+
+    /// Answers now, or after `replyDelay` so the request is still in flight meanwhile.
+    private func answer(_ response: JSONRPCResponse) {
+        guard replyDelay > .zero else {
+            feed(response)
+            return
+        }
+        let delay = replyDelay
+        Task.detached { [self] in
+            try? await Task.sleep(for: delay)
+            feed(response)
         }
     }
 
@@ -114,6 +136,103 @@ struct MCPStdioToolClientTests {
     ) -> (client: MCPStdioToolClient, server: ScriptedLineTransport) {
         let server = ScriptedLineTransport(answers: answers, noise: noise, stderrTail: stderrTail)
         return (MCPStdioToolClient(id: "shikki-db", transport: server, timeouts: timeouts), server)
+    }
+
+    /// Two concurrent calls must each receive their OWN reply.
+    ///
+    /// The reply loop reads from one shared line queue and `continue`s past any line whose id is
+    /// not the one it awaits — which CONSUMES that line. Worse, `MCPLineMailbox` holds a SINGLE
+    /// waiter slot, so the second reader EVICTS the first and drops its continuation: the first
+    /// caller is never resumed, its own timeout timer cannot rescue it (`expire(id)` guards on
+    /// `state.waiter?.id == id`, which now names the evictor), and neither can cancellation.
+    ///
+    /// THAT IS WHY THIS TEST NEVER AWAITS THE CALLS ON ITS OWN TASK. An evicted caller is
+    /// UNKILLABLE — it ignores cancellation, so `.timeLimit` cannot end it and awaiting it here
+    /// would hang the whole suite instead of failing this test. It held a fleet build slot for
+    /// 19 minutes once, which is the expensive way to learn that a bound outside the hang is the
+    /// only bound that works. The detached tasks may leak when the bug is present; that is the
+    /// price of a red that reports instead of a red that hangs, and once serialisation lands
+    /// there is no second waiter and nothing leaks.
+    ///
+    /// It waits on the CONDITION rather than a fixed sleep: both calls are bounded by the
+    /// client's own 2 s request timeout, so a healthy pair finishes well inside the deadline on
+    /// any machine, and a slow machine is not failed for being slow.
+    @Test("two concurrent calls do not consume each other's reply", .timeLimit(.minutes(1)))
+    func concurrentCallsEachGetTheirOwnReply() async throws {
+        let server = ScriptedLineTransport(
+            answers: [
+                "initialize": .result(Self.handshake),
+                "tools/call": .result(.object(["content": .array([.object(["text": .string("ok")])])])),
+            ],
+            replyDelay: .milliseconds(20))
+        let client = MCPStdioToolClient(
+            id: "shikki-db", transport: server,
+            timeouts: .init(handshake: .seconds(2), request: .seconds(2)))
+
+        let completed = LockedState(0)
+        for specID in ["a", "b"] {
+            Task.detached {
+                _ = try? await client.call(
+                    tool: "shi_spec_get", arguments: .object(["spec_id": .string(specID)]))
+                completed.withLock { $0 += 1 }
+            }
+        }
+
+        // WHY: wait on the condition, not a fixed sleep — a slow machine must not fail this.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(15))
+        while completed.withLock({ $0 }) < 2, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+
+        #expect(
+            completed.withLock { $0 } == 2,
+            "a call never returned: its mailbox waiter was evicted by the other and cannot be resumed")
+        #expect(
+            server.writtenMethods.filter { $0 == "tools/call" }.count == 2,
+            "both calls must reach the server; serialising must not drop one")
+    }
+
+    /// A transport that dies mid-flight must DRAIN the callers parked behind the turn,
+    /// never strand them.
+    ///
+    /// They park before `send`, so no deadline reaches them — a waiter that is never
+    /// resumed waits forever. What saves them is that `endTurn()` is called from a
+    /// `defer`, so a throwing request still hands the turn on and the queue empties
+    /// through fast failures. That property is one refactor from silent breakage:
+    /// move `endTurn()` onto the success path and `close()` mid-flight becomes a
+    /// permanent hang. Hence a test rather than a comment.
+    ///
+    /// The time limit matters: without it a regression here HANGS the suite instead of
+    /// failing it, and a hang is far more expensive to diagnose than a red. For the same
+    /// reason the calls are detached rather than run in a task group — a group AWAITS its
+    /// children, so a stranded caller would hang the test instead of failing it.
+    @Test("a transport that dies mid-flight drains the parked callers", .timeLimit(.minutes(1)))
+    func closeMidFlightDrainsParkedCallers() async throws {
+        let server = ScriptedLineTransport(
+            answers: ["initialize": .result(Self.handshake), "tools/call": .silence],
+            replyDelay: .milliseconds(10))
+        let client = MCPStdioToolClient(
+            id: "shikki-db", transport: server,
+            timeouts: .init(handshake: .seconds(2), request: .milliseconds(200)))
+
+        let parked = 4
+        let returned = LockedState(0)
+        for _ in 0..<parked {
+            // WHY: detached — a task group awaits its children, so it would hang, not fail.
+            Task.detached {
+                do { _ = try await client.call(tool: "shi_spec_get", arguments: nil) } catch {}
+                returned.withLock { $0 += 1 }
+            }
+        }
+        try await Task.sleep(for: .milliseconds(60))
+        server.kill(stderrTail: "server died mid-flight")
+
+        let deadline = ContinuousClock.now.advanced(by: .seconds(15))
+        while returned.withLock({ $0 }) < parked, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+
+        #expect(returned.withLock { $0 } == parked, "a caller parked behind the turn was never resumed")
     }
 
     @Test("T-W12-10: tools/list comes back as descriptors, after an initialize and its notification")
