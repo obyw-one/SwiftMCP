@@ -98,6 +98,16 @@ public actor MCPStdioToolClient: MCPToolClient {
     private var nextRequestID = 1
     private var handshaken = false
 
+    /// One request owns the transport at a time; later callers wait in arrival order.
+    ///
+    /// The reply loop reads from a SHARED line queue and skips any line whose id is not
+    /// the one it is waiting for — so a second request admitted mid-flight consumes and
+    /// DISCARDS the first one's reply, and both time out having eaten each other's
+    /// answer. An actor does not prevent this: `awaitReply` suspends on the transport,
+    /// and a suspension is exactly where reentrancy happens.
+    private var isBusy = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
     /// Wraps a transport that is already connected to a server.
     public init(
         id: String,
@@ -150,9 +160,50 @@ public actor MCPStdioToolClient: MCPToolClient {
     // MARK: - The conversation
 
     /// Sends one request and returns its result object, performing the handshake first if it has not happened.
+    ///
+    /// Takes the transport for the whole exchange. The turn covers the handshake too:
+    /// `handshakeIfNeeded` is a `guard !handshaken` followed by an await, so two concurrent
+    /// first calls would otherwise both send `initialize`.
     private func request(method: MCPMethod, params: JSONValue?) async throws -> [String: JSONValue] {
+        await takeTurn()
+        defer { endTurn() }
         try await handshakeIfNeeded()
         return try await send(method: method, params: params, within: timeouts.request)
+    }
+
+    /// Takes the transport, waiting behind whoever holds it.
+    ///
+    /// Parking uses a plain continuation rather than `withTaskCancellationHandler`, so it is
+    /// not cancellation-aware: a cancelled waiter observes cancellation only when its turn
+    /// arrives, then throws at its next suspension. Nothing leaks and nothing deadlocks —
+    /// cancellation is LATE, bounded by the turn ahead of it. Making it prompt means a handler
+    /// that can fire CONCURRENTLY with `endTurn()` resuming the same waiter, which needs a
+    /// resumed-flag read and written under the actor; getting that wrong is
+    /// SWIFT TASK CONTINUATION MISUSE, a crash rather than a late cancel. Deliberately not
+    /// traded for in the change that fixes reply theft — reach for it knowingly.
+    private func takeTurn() async {
+        guard isBusy else {
+            isBusy = true
+            return
+        }
+        // WHY: a plain continuation — see this method's note on the double-resume hazard.
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    /// Hands the transport to the next caller in arrival order, or releases it.
+    ///
+    /// Called from a `defer`, and that placement is load-bearing: EVERY exit path, a
+    /// thrown error included, hands the turn on. So a transport that dies mid-flight
+    /// drains the queue through fast failures instead of stranding every parked caller
+    /// forever — they park BEFORE `send`, so no deadline would rescue them. Converting
+    /// this to an explicit call on the success path turns `close()` mid-flight into a
+    /// permanent hang. `closeMidFlightDrainsParkedCallers` is the test that says so.
+    private func endTurn() {
+        if waiters.isEmpty {
+            isBusy = false
+        } else {
+            waiters.removeFirst().resume()
+        }
     }
 
     /// `initialize`, then the `notifications/initialized` the spec requires before any other request.
