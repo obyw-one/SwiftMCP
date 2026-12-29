@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.0 (2026-12-27): three platform and concurrency repairs, one additive auth field
+
+A repair release. Three of the four changes fix defects that shipped in 0.16.0 through 0.19.0; the fourth adds an optional field to the device-signature header. No source break.
+
+**Platforms: watchOS joins the matrix, and the Apple break is fixed.** 0.16.0 through 0.19.0 do not build for iOS, tvOS or visionOS, although all three have been declared since 0.16.0. `MCPRequestAuthorization` consumed `StreamableRequestHead`, a type declared inside `#if os(macOS) || os(Linux)`, without carrying that guard itself, so the file compiled only where the type existed. The guard now matches, and watchOS is declared alongside the rest.
+
+**Client: one request owns the stdio transport at a time.** Concurrent calls on a single stdio client could park a caller forever — not a slowdown and not a lost reply, but a permanently blocked continuation. `MCPStdioToolClient` serialised nothing while `MCPLineMailbox` holds a single slot, so a second concurrent request could take the reply the first was waiting on. Requests are now serialised over the transport.
+
+**Core: Linux builds again.** `SwiftMCPCore` imported CryptoKit, which does not exist on Linux.
+
+**Auth: the device-signature header carries an optional nonce.** An additive field; an absent or empty value is dropped rather than being treated as a used nonce.
+
 ## 0.19.0 (2026-12-26): one schema derivation, reachable without being a tool
 
 `TypedMCPTool.inputSchema` applied the `CodingKeys.help` decoration inside itself, which a type
