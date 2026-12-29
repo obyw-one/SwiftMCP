@@ -149,6 +149,22 @@ struct PointerGateTests {
         #expect(ResultPointer.isValid(ResultPointer.id(for: bulk)))
     }
 
+    /// Pins the literal ids, because the suite above cannot catch a changed digest.
+    ///
+    /// The neighbouring test proves ids are deterministic and collision-free, but not
+    /// that they are the same ids as yesterday. A ResultPointer id is a content address:
+    /// it is handed to callers and becomes a store key, so changing the digest or its
+    /// encoding silently orphans every stored result. Nothing caught that, which is why
+    /// this exists — pinned when ResultPointer moved off CryptoKit (absent on Linux)
+    /// onto `CoreKit.ContentHash`, a move these values prove did not alter the output.
+    ///
+    /// Reproduce: `python3 -c "import hashlib;print(hashlib.sha256(b'hello').hexdigest()[:16])"`
+    @Test("the pointer id is PINNED — content addressing may never shift silently")
+    func pointerIdIsPinned() {
+        #expect(ResultPointer.id(for: "hello") == "res_2cf24dba5fb0a30e")
+        #expect(ResultPointer.id(for: "the quick brown fox") == "res_9ecb36561341d18e")
+    }
+
     @Test("only ids this type mints are valid — the store key becomes a path")
     func traversalIsRefusedAtTheDoor() {
         #expect(!ResultPointer.isValid("../../etc/passwd"))

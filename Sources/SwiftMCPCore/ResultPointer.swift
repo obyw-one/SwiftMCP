@@ -17,9 +17,9 @@
 // been unreachable by the one repo W6 asks to delete its private copy, which is the kind of
 // mistake that only shows up when the consumption is actually attempted.
 
+import enum CoreKit.ContentHash
 import struct CoreKit.DoctorFinding
 import enum CoreKit.JSONValue
-import CryptoKit
 import Foundation
 
 // MARK: - Pointer identity
@@ -33,8 +33,18 @@ public enum ResultPointer: Sendable {
         prefix + hexDigest(of: text, bytes: 8)
     }
 
+    /// Lowercase-hex SHA-256 of `text`, truncated to its first `bytes` bytes.
+    ///
+    /// Hashing goes through `CoreKit.ContentHash`, the fleet's one content-hashing
+    /// surface, whose own documentation says consumers use it "never CryptoKit/Crypto
+    /// directly". This type imported CryptoKit, which does not exist on Linux, and
+    /// that is what failed SwiftMCP's build-linux step with `no such module`.
+    ///
+    /// The output is unchanged by that move: both encode lowercase hex through
+    /// `String(format: "%02x")`, so the first `bytes` digest BYTES are exactly the
+    /// first `2 * bytes` hex CHARACTERS.
     static func hexDigest(of text: String, bytes: Int) -> String {
-        SHA256.hash(data: Data(text.utf8)).prefix(bytes).map { String(format: "%02x", $0) }.joined()
+        String(ContentHash.sha256(text).prefix(bytes * 2))
     }
 
     /// True only for ids this type mints.

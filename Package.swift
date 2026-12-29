@@ -15,6 +15,7 @@ let package = Package(
         .iOS(.v17),
         .tvOS(.v18),
         .visionOS(.v2),
+        .watchOS(.v10),
     ],
     products: [
         .library(name: "SwiftMCPCore", targets: ["SwiftMCPCore"]),
