@@ -186,7 +186,6 @@ public actor MCPStdioToolClient: MCPToolClient {
             isBusy = true
             return
         }
-        // WHY: a plain continuation — see this method's note on the double-resume hazard.
         await withCheckedContinuation { waiters.append($0) }
     }
 

@@ -178,7 +178,6 @@ struct MCPStdioToolClientTests {
             }
         }
 
-        // WHY: wait on the condition, not a fixed sleep — a slow machine must not fail this.
         let deadline = ContinuousClock.now.advanced(by: .seconds(15))
         while completed.withLock({ $0 }) < 2, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
@@ -218,7 +217,6 @@ struct MCPStdioToolClientTests {
         let parked = 4
         let returned = LockedState(0)
         for _ in 0..<parked {
-            // WHY: detached — a task group awaits its children, so it would hang, not fail.
             Task.detached {
                 do { _ = try await client.call(tool: "shi_spec_get", arguments: nil) } catch {}
                 returned.withLock { $0 += 1 }

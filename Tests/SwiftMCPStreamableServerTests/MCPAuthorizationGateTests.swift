@@ -109,7 +109,6 @@ struct MCPAuthorizationGateTests {
         let reordered = DeviceSignatureHeader.parse(
             "nonce=xyz, issued-at=1766745600, key-id=device-1, signature=c2ln")
         #expect(reordered?.nonce == "xyz")
-        // WHY: an empty value is dropped, so it cannot masquerade as a used nonce.
         #expect(DeviceSignatureHeader.parse(
             "key-id=device-1, signature=c2ln, issued-at=1766745600, nonce=")?.nonce == nil)
     }
