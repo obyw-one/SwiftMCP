@@ -53,6 +53,18 @@ public protocol MCPSchemaRefining {
     static var schemaRefinements: [String: JSONValue] { get }
 }
 
+// MARK: - MCPNestedArgumentSchemas
+
+/// A tool input whose object-valued argument carries a schema of its own.
+///
+/// `MCPArgumentConstraining` merges keywords into an argument's property, which cannot describe an
+/// argument whose value is itself an object: the nested shape replaces the property rather than
+/// adding keywords to it.
+public protocol MCPNestedArgumentSchemas {
+    /// The schema of each object-valued argument, keyed by its wire name.
+    static var nestedArgumentSchemas: [String: JSONValue] { get }
+}
+
 // MARK: - Derivation
 
 extension MCPToolInput {
@@ -72,6 +84,12 @@ extension MCPToolInput {
             guard var property = properties[argument.rawValue]?.objectValue else { continue }
             property[SchemaKeyword.description] = .string(argument.help)
             properties[argument.rawValue] = .object(property)
+        }
+
+        if let nesting = Self.self as? any MCPNestedArgumentSchemas.Type {
+            for (argument, schema) in nesting.nestedArgumentSchemas where properties[argument] != nil {
+                properties[argument] = schema
+            }
         }
 
         if let constraining = Self.self as? any MCPArgumentConstraining.Type {
