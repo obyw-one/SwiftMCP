@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.21.0 (2026-12-30): a tool input may declare the schema of an object-valued argument
+
+MINOR, pre-1.0, additive. No existing conformance changes behaviour.
+
+- **`MCPNestedArgumentSchemas`**, a third schema hook alongside the two that
+  already exist. `MCPArgumentConstraining` merges keywords *into* an argument's
+  property, and `MCPSchemaRefining` writes object-level keywords after
+  `properties` is set — so neither can describe an argument whose value is
+  itself an object, because the nested shape must REPLACE the property rather
+  than add keywords to it. The new hook runs before `properties` is written and
+  only for an argument the probe already produced, so sibling properties are
+  untouched.
+- The ShellKit floor moves 0.16.0 -> 0.21.0.
+
 ## 0.20.0 (2026-12-27): three platform and concurrency repairs, one additive auth field
 
 A repair release. Three of the four changes fix defects that shipped in 0.16.0 through 0.19.0; the fourth adds an optional field to the device-signature header. No source break.
