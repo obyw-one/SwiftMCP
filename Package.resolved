@@ -1,5 +1,5 @@
 {
-  "originHash" : "abdec3a129914353215ec39ecca078c23c7a24850cdf164bc49a2cd6a837a9af",
+  "originHash" : "a6701648807608c8f623d9106634418b175c22186d8bcdcb9a93f7b9a1440090",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/obyw-one/CoreKit.git",
       "state" : {
-        "revision" : "e658ebe58c99c00b963c4783906a80610cc5d265",
-        "version" : "0.23.0"
+        "revision" : "23d357449ffa1261c1f832441075e6fa2499ba96",
+        "version" : "0.25.0"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/shikki-io/ShellKit.git",
       "state" : {
-        "revision" : "7275d6b32f90d4beef0ac05baca9c74e4366d292",
-        "version" : "0.16.0"
+        "revision" : "eae88793a179291dc712a1df618215d8ad1da1e2",
+        "version" : "0.21.0"
       }
     },
     {
