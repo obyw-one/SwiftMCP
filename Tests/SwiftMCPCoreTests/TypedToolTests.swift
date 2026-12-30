@@ -286,8 +286,51 @@ private struct PlainInput: MCPToolInput {
     }
 }
 
+private struct NestedInput: MCPToolInput, MCPNestedArgumentSchemas {
+    let window: Window
+    let label: String
+
+    enum CodingKeys: String, MCPToolArgument, CodingKey, CaseIterable {
+        case window
+        case label
+
+        var help: String {
+            switch self {
+            case .window: "the time window to search"
+            case .label: "a name for the run"
+            }
+        }
+    }
+
+    static let nestedArgumentSchemas: [String: JSONValue] = [
+        "window": .object([
+            "type": .string("object"),
+            "properties": .object([
+                "start": .object(["type": .string("string")]),
+                "end": .object(["type": .string("string")]),
+            ]),
+        ]),
+    ]
+}
+
 @Suite("Derived schema")
 struct DerivedSchemaTests {
+
+    @Test("a nested argument schema replaces the property it describes")
+    func nestedSchemaReachesItsProperty() throws {
+        let schema = NestedInput.derivedSchema
+        let window = try #require(schema[SchemaKeyword.properties]?["window"]?.objectValue)
+        let nested = try #require(window[SchemaKeyword.properties]?.objectValue)
+        #expect(nested["start"]?["type"]?.stringValue == "string")
+        #expect(nested["end"]?["type"]?.stringValue == "string")
+    }
+
+    @Test("a nested argument schema leaves its sibling properties intact")
+    func nestedSchemaKeepsSiblings() throws {
+        let schema = NestedInput.derivedSchema
+        let label = try #require(schema[SchemaKeyword.properties]?["label"]?.objectValue)
+        #expect(label[SchemaKeyword.description]?.stringValue == "a name for the run")
+    }
 
     @Test("a contract derives its schema without being a tool")
     func contractDerivesWithoutBeingATool() throws {
